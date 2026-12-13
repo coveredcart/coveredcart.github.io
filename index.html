@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covered Cart — Coming Soon</title>
+<meta name="description" content="Covered Cart helps WIC shoppers check if a food is on their state's WIC list before checkout. Coming soon.">
+<meta name="theme-color" content="#0B6B34">
+<link rel="icon" href="assets/brand/app-icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --green:#0B6B34;
+    --cream:#FBEED0;
+    --ink:#22282A;
+    --orange:#F59C2E;
+    --bg:#FBEED0;
+    --card:#FFF9EA;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14201A;
+      --card:#1D2B23;
+      --ink:#FBEED0;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
+    text-align:center;
+  }
+  main{
+    max-width:520px;
+    background:var(--card);
+    border:3px solid var(--green);
+    border-radius:20px;
+    padding:40px 28px 32px;
+  }
+  .lockup{width:min(320px,80vw);height:auto;}
+  h1{
+    font-size:1.9rem;
+    margin:20px 0 8px;
+    color:var(--ink);
+  }
+  .tagline{
+    font-size:1.15rem;
+    font-weight:700;
+    color:var(--green);
+    margin:0 0 20px;
+  }
+  @media (prefers-color-scheme: dark){
+    .tagline{color:#3FA463;}
+  }
+  p{font-size:1.05rem;line-height:1.55;margin:0 0 14px;color:var(--ink);}
+  .soon{
+    display:inline-block;
+    background:var(--green);
+    color:#FFFFFF;
+    font-weight:800;
+    font-size:1.05rem;
+    padding:10px 22px;
+    border-radius:999px;
+    margin:6px 0 20px;
+  }
+  .es{border-top:2px solid var(--orange);padding-top:18px;margin-top:6px;}
+  footer{font-size:.85rem;margin-top:18px;color:var(--ink);}
+</style>
+</head>
+<body>
+<main>
+  <picture>
+    <source srcset="assets/brand/lockup-dark.svg" media="(prefers-color-scheme: dark)">
+    <img class="lockup" src="assets/brand/lockup.svg" alt="Covered Cart">
+  </picture>
+  <h1>Coming soon</h1>
+  <p class="tagline">Check if a food is on your state's WIC list — before you get to checkout.</p>
+  <p>Covered Cart is a free helper for WIC shoppers. Look up a food, scan a barcode in states that publish one, and see in plain words whether it is covered.</p>
+  <p>No account. No cost. Works right on your phone.</p>
+  <div class="es" lang="es">
+    <p><strong>Muy pronto.</strong> Covered Cart es una ayuda gratuita para quienes usan WIC. Busque un alimento y vea, en palabras simples, si está cubierto en su estado.</p>
+  </div>
+  <footer>Covered Cart is an independent helper. It is not part of WIC or any state agency. The store register is always the final word.</footer>
+</main>
+</body>
+</html>
