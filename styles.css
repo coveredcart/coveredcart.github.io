@@ -1,0 +1,604 @@
+/* Covered Cart — mobile-first, big targets, plain and warm.
+   Brand: Pantry Green #0B6B34, Warm Cream #FBEED0, Harvest Orange #F59C2E (accent), Ink #22282A. */
+:root {
+  color-scheme: light dark;
+  --green: #0B6B34;
+  --green-dark: #084C25;
+  --cream: #FBEED0;
+  --cream-bg: #FDF6E3;
+  --orange: #F59C2E;
+  --ink: #22282A;
+  --red: #B3261E;
+  --red-text: #B3261E;
+  --focus: #9A5B00;
+  --row-border: #8A7D5C;
+  --border: #8A7D5C;
+  --red-bg: #FBEAE8;
+  --green-bg: #E4F2E9;
+  --amber-bg: #FDF0DA;
+  --card: #FFFFFF;
+  --sub-ink: #4d565b;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Nunito", "Trebuchet MS", Verdana, sans-serif;
+  color: var(--ink);
+  background: var(--cream-bg);
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+main.wrap { padding-top: 16px; padding-bottom: 32px; min-height: 60vh; }
+main:focus { outline: none; }
+/* Never let a browser substitute its default link blue (iOS did this to
+   link rows, Bill's screenshot 2026-12-12) — every link/button names
+   its own color through its class, and this is the safety net. */
+a, a:visited, button { color: inherit; }
+
+/* header */
+/* The sticky wrapper holds the stage banner (dev/test) and the topbar
+   together, so both stay visible at the top while the page scrolls. */
+.sticky-head { position: sticky; top: 0; z-index: 10; }
+.topbar {
+  background: var(--cream);
+  border-bottom: 3px solid var(--green);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { display: block; height: 48px; width: auto; }
+.brand-name { font-size: 1.7rem; font-weight: 900; color: var(--green); line-height: 1; white-space: nowrap; }
+@media (max-width: 380px) { .brand-name { font-size: 1.45rem; } .brand img { height: 42px; } }
+/* The toggle and the My List pill share one fixed height (v0.1.53,
+   Bill: the two header controls rendered at different heights) — the
+   toggle's height is set here, its buttons fill it, and .list-shortcut
+   carries the same heights in every header regime below. */
+.lang-toggle { display: flex; height: 48px; border: 2px solid var(--green); border-radius: 999px; overflow: hidden; }
+.lang-toggle button {
+  font: inherit; font-weight: 800; font-size: 1rem;
+  padding: 0 16px; min-height: 0; height: 100%; border: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; color: var(--green);
+}
+.lang-toggle button[aria-pressed="true"] { background: var(--green); color: #fff; }
+/* Header list shortcut (v0.1.47, Bill): the shopping list lives in the
+   topbar next to the brand and the language toggle, cart-style — on
+   every page, with a count badge (total foods, quantities included)
+   that only shows when the list has something. */
+.top-actions { display: flex; align-items: center; gap: 10px; }
+/* The header shortcut is a plain-text pill in the EN/ES toggle's
+   family (Bill, 2026-12-14): "My List", no icon. */
+.list-shortcut {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 48px; flex: none; padding: 0 14px; white-space: nowrap;
+  border: 2px solid var(--green); border-radius: 999px;
+  background: #fff; color: var(--green-dark);
+  font-weight: 800; font-size: 1rem; text-decoration: none;
+}
+/* The Checked Basket brand mark wherever a basket glyph stands for
+   the list (home list row, add buttons, list title) — the same
+   mark-color/mark-dark assets as the header brand (Bill, 2026-12-14). */
+.list-mark { display: inline-block; }
+.list-mark img { display: inline-block; height: 1.35em; width: auto; vertical-align: -0.3em; }
+h1 .list-mark img { height: 1.02em; vertical-align: -0.12em; }
+.list-badge {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px;
+  background: var(--orange); color: #22282A;
+  font-size: 0.82rem; font-weight: 900; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.list-badge[hidden] { display: none; }
+/* One line at phone width: brand, basket and EN/ES must all fit. */
+@media (max-width: 520px) {
+  .topbar { padding: 8px 10px; }
+  .brand { gap: 8px; }
+  .brand img { height: 40px; }
+  .brand-name { font-size: 1.22rem; }
+  .top-actions { gap: 8px; }
+  .list-shortcut { height: 44px; padding: 0 10px; font-size: 0.95rem; }
+  .lang-toggle { height: 44px; }
+  .lang-toggle button { padding: 0 7px; font-size: 0.95rem; }
+}
+
+/* headings & text */
+h1 { font-size: 1.75rem; font-weight: 900; margin: 8px 0 12px; }
+h2 { font-size: 1.35rem; font-weight: 800; margin: 20px 0 8px; }
+p { margin: 8px 0; }
+.big { font-size: 1.25rem; }
+.small { font-size: 0.95rem; }
+.muted { color: var(--sub-ink); }
+.center { text-align: center; }
+
+/* buttons */
+.btn {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; min-height: 64px; padding: 14px 18px;
+  font: inherit; font-size: 1.3rem; font-weight: 800;
+  border-radius: var(--radius); border: 3px solid var(--green);
+  background: #fff; color: var(--ink); cursor: pointer; text-align: left;
+  margin: 12px 0; text-decoration: none;
+}
+/* Fixed-width icon slot (v0.1.53, Bill): every leading icon — emoji,
+   brand mark, or SVG — sits in the same 44px slot, centered, so every
+   button title starts at exactly the same x. .slim-row and .row-btn
+   carry the same slot; .slim-row's padding/gap are tuned so its title
+   x matches .btn's exactly (border 2 + pad 19 + slot 44 + gap 14 =
+   border 3 + pad 18 + slot 44 + gap 14). */
+.btn .icon { font-size: 1.8rem; line-height: 1; width: 44px; flex: none;
+  display: flex; align-items: center; justify-content: center; text-align: center; }
+.btn .sub { display: block; font-size: 1rem; font-weight: 700; color: var(--sub-ink); }
+/* One button style app-wide (Bill, 2026-12-14 — "make them all the
+   same style"): btn-primary no longer fills dark green anywhere; it
+   is the standard white-card button, exactly like .btn. The class
+   name stays in the markup, the distinct fill does not. (Selected-
+   state fills are not buttons and are untouched: the EN/ES toggle,
+   the helpers' segmented toggle, and pressed option rows.) */
+.btn-primary { background: #fff; color: var(--ink); }
+.btn-primary .sub { color: var(--sub-ink); }
+.btn:active { transform: scale(0.99); }
+.btn-small { min-height: 52px; font-size: 1.1rem; padding: 10px 14px; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 4px solid var(--focus); outline-offset: 2px;
+}
+
+/* cards & rows */
+.card { background: var(--card); border-radius: var(--radius); padding: 16px; margin: 12px 0; box-shadow: 0 1px 4px rgba(34,40,42,.12); }
+.row-btn {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  min-height: 60px; padding: 12px 16px; margin: 8px 0;
+  font: inherit; font-size: 1.15rem; font-weight: 700; text-align: left;
+  /* Explicit color is REQUIRED: rows rendered as <a> otherwise take the
+     browser's default link blue on iOS (Bill's screenshot, 2026-12-12). */
+  color: var(--ink); text-decoration: none;
+  background: var(--card); border: 2px solid var(--row-border); border-radius: var(--radius); cursor: pointer;
+}
+a.row-btn, button.row-btn { color: var(--ink); }
+.row-btn .icon { font-size: 1.6rem; width: 44px; flex: none;
+  display: flex; align-items: center; justify-content: center; text-align: center; }
+.row-btn .chev { margin-left: auto; color: var(--green); font-weight: 900; }
+/* Compact state + store bar on the home screen (Bill, 2026-12-12): one
+   slim card, two tappable halves, instead of two full cards. */
+.where-card { display: flex; padding: 0; overflow: hidden; }
+/* One line per cell (v0.1.53, Bill): label inline with its value —
+   "State Illinois" — instead of stacked over two lines. */
+.where-half { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: baseline; gap: 6px;
+  padding: 10px 12px; color: var(--ink); text-decoration: none; }
+.where-half .small { white-space: nowrap; flex: none; font-size: 0.9rem; }
+.where-half strong { font-size: 1.12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.where-half + .where-half { border-left: 1.5px solid var(--green); }
+
+/* state banner */
+.banner {
+  background: var(--green-bg); border: 2px solid var(--green);
+  border-radius: var(--radius); padding: 12px 16px; margin: 12px 0;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.banner .grow { flex: 1 1 200px; }
+
+/* offline-ready toast (v0.1.80): a temporary bottom-anchored pop-up —
+   never modal, the app stays live underneath it. Same palette as the
+   banner (AA in both modes), clear of the sticky header, and lifted
+   by the bottom safe-area inset like the footer. */
+#offline-toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(92vw, 480px); z-index: 60;
+  background: var(--green-bg); border: 2px solid var(--green);
+  border-radius: var(--radius); padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  color: var(--ink); font-weight: 600;
+}
+#offline-toast[hidden] { display: none; }
+#offline-toast .grow { flex: 1 1 auto; }
+.toast-close {
+  flex: none; background: transparent; border: none; cursor: pointer;
+  color: var(--ink); font-size: 1.05rem; line-height: 1; padding: 8px;
+}
+
+/* stage banner (dev/test only; app.js renders it from the URL path, and
+   production never gets one). Colors are named explicitly per stage and
+   are the same in light and dark mode. */
+#stage-banner {
+  padding: 10px 14px; text-align: center;
+  font-weight: 800; font-size: 15px; line-height: 1.35;
+}
+#stage-banner[data-stage="test"] { background: #F59C2E; color: #22282A; }
+#stage-banner[data-stage="dev"] { background: #5B21B6; color: #FFFFFF; }
+
+.link-btn {
+  font: inherit; font-weight: 800; color: var(--green);
+  background: none; border: none; text-decoration: underline; cursor: pointer;
+  padding: 8px; min-height: 44px;
+}
+
+/* check screen */
+input.code {
+  width: 100%; font: inherit; font-size: 1.5rem; font-weight: 700;
+  padding: 14px; border: 3px solid var(--green); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); letter-spacing: 1px;
+}
+input.code::placeholder { color: var(--sub-ink); opacity: 1; }
+.error-text { color: var(--red-text); font-weight: 700; }
+label.flabel { display: block; font-weight: 800; margin: 16px 0 6px; font-size: 1.15rem; }
+video.scanner { width: 100%; border-radius: var(--radius); background: #000; margin: 12px 0; }
+.hidden { display: none !important; }
+
+/* verdicts */
+.verdict { border-radius: var(--radius); padding: 20px 16px; margin: 16px 0; text-align: center; border: 3px solid; }
+.verdict .vicon { font-size: 3.2rem; line-height: 1; display: block; }
+.verdict .vtitle { font-size: 1.6rem; font-weight: 900; display: block; margin: 8px 0; }
+.verdict-yes { background: var(--green-bg); border-color: var(--green); }
+.verdict-no { background: var(--red-bg); border-color: var(--red); }
+.verdict-check { background: var(--amber-bg); border-color: #9A5B00; }
+
+/* lists */
+ul.checklist { list-style: none; padding: 0; margin: 8px 0; }
+ul.checklist li { padding: 8px 0 8px 34px; position: relative; border-bottom: 1px solid #eee3c8; }
+ul.checklist li:last-child { border-bottom: none; }
+ul.checklist li::before { position: absolute; left: 2px; top: 8px; font-size: 1.1rem; }
+ul.yes li::before { content: "✅"; }
+ul.no li::before { content: "🚫"; }
+/* Store-brand chip: the selected store's own brands. Explicit colors in
+   both schemes (the iOS link-blue lesson) — white on Pantry Green is 6.0:1. */
+.chip-store { background: #0B6B34; border-color: #0B6B34; color: #FFFFFF; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chip { background: var(--green-bg); border: 1.5px solid var(--green); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 1rem; }
+
+/* shopping list */
+.badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1rem;
+  border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.badge-yes { background: var(--green-bg); color: var(--green-dark); border: 1.5px solid var(--green); }
+.badge-no { background: var(--red-bg); color: var(--red); border: 1.5px solid var(--red); }
+.badge-check { background: var(--amber-bg); color: #7a4d00; border: 1.5px solid var(--orange); }
+.list-row { display: flex; gap: 12px; align-items: flex-start; }
+.list-row .grow { flex: 1; min-width: 0; }
+/* Shopping list entries (v0.1.47): a resolved entry's name links to the
+   food's own detail page; under name + size sits one short guidance
+   line in the food list's own words; the quantity stepper records how
+   many the shopper plans to get (their plan, not a WIC allowance). */
+.list-name { color: var(--ink); text-decoration: none; }
+.list-name .chev { color: var(--green-dark); font-weight: 900; }
+.list-guide { margin: 4px 0 0; color: var(--ink); }
+.qty-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.qty-btn {
+  font: inherit; font-size: 1.35rem; font-weight: 900; line-height: 1;
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 2px solid var(--green); background: #fff; color: var(--green-dark); cursor: pointer;
+}
+.qty-btn:disabled { opacity: 0.35; cursor: default; }
+.qty-num { font-weight: 900; font-size: 1.15rem; min-width: 2ch; text-align: center; color: var(--ink); }
+.remove-btn { font: inherit; font-weight: 800; color: var(--red); background: #fff;
+  border: 2px solid var(--red); border-radius: 12px; padding: 8px 12px; min-height: 44px; cursor: pointer; }
+/* Browse group rows: the food's own row plus a compact add-to-list
+   button beside it (Bill, 2026-12-14 — planning happens in Browse). */
+.item-row { display: flex; gap: 8px; align-items: stretch; }
+.item-row .row-btn { flex: 1; min-width: 0; }
+.add-mini { font: inherit; font-weight: 800; font-size: 1rem; color: var(--green-dark);
+  background: #fff; border: 2px solid var(--green); border-radius: var(--radius);
+  padding: 8px 12px; margin: 8px 0; min-height: 44px; cursor: pointer; white-space: nowrap; }
+
+/* footer */
+.foot { padding-top: 8px; padding-bottom: 28px; font-size: 0.9rem; color: var(--sub-ink); }
+.foot p { margin: 6px 0; }
+/* One shared footer on EVERY view (Bill, 2026-12-16, superseding the
+   2026-12-14 home-only rule): the full footer — disclaimer, data line,
+   Save to Home Screen link, About and Help links, version line — is
+   the same everywhere. It is plain in-flow content after <main>, so it
+   can never cover a view's controls; its bottom padding already
+   includes the safe-area inset (see the .foot rule below). */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active { transform: none; }
+}
+
+/* Dark mode follows the device setting automatically — no toggle, nothing
+   stored (same approach as Bill's other sites). Palette stays on-brand:
+   deep green-charcoal surfaces, warm cream text, brighter green accents
+   where the Pantry Green would be too dark to read. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cream: #1D2B21;
+    --cream-bg: #131F17;
+    --card: #26382C;
+    --ink: #F2EAD6;
+    --green-bg: #1B3524;
+    --red-bg: #3E211D;
+    --amber-bg: #3A2C12;
+    --sub-ink: #B7C2B9;
+    --red-text: #F0938C;
+    --focus: #F59C2E;
+    --row-border: #6B9577;
+    --border: #6B9577;
+  }
+  .card { box-shadow: 0 1px 4px rgba(0,0,0,.45); }
+  .topbar { border-bottom-color: #3FA463; }
+  .brand-name { color: #FBEED0; }
+  /* Button words are plain white in dark mode (Bill, 2026-12-12). */
+  .btn { background: var(--card); border-color: #3FA463; color: #FFFFFF; }
+  .btn .sub { color: #EDE6D6; }
+  .btn-primary { background: var(--card); color: #FFFFFF; }
+  .btn-primary .sub { color: #EDE6D6; }
+  .row-btn { background: var(--card); border-color: var(--row-border); color: #FFFFFF; }
+  a.row-btn, button.row-btn { color: #FFFFFF; }
+  .row-btn .chev { color: #8FD0A8; }
+  .where-half + .where-half { border-left-color: #3FA463; }
+  .lang-toggle { border-color: #3FA463; }
+  .lang-toggle button { background: var(--card); color: #FFFFFF; }
+  .lang-toggle button[aria-pressed="true"] { background: var(--green); color: #fff; }
+  .link-btn { color: #8FD0A8; }
+  .banner { border-color: #3FA463; }
+  #offline-toast { border-color: #3FA463; }
+  input.code { background: var(--card); color: var(--ink); border-color: #3FA463; }
+  .verdict-yes { border-color: #3FA463; }
+  .verdict-no { border-color: #E0655E; }
+  .verdict-check { border-color: #F5C877; }
+  ul.checklist li { border-bottom-color: #33413A; }
+  .chip { border-color: #3FA463; }
+  .chip-store { background: #1E5631; border-color: #3FA463; color: #FFFFFF; }
+  .badge-yes { color: #8FD0A8; border-color: #3FA463; }
+  .badge-no { color: #F0938C; border-color: #E0655E; }
+  .badge-check { color: #F5C877; }
+  .remove-btn { background: var(--card); color: #F0938C; border-color: #E0655E; }
+  .add-mini { background: var(--card); color: #8FD0A8; border-color: #3FA463; }
+  .qty-btn { background: var(--card); color: #8FD0A8; border-color: #3FA463; }
+  .list-shortcut { background: var(--card); color: #8FD0A8; border-color: #3FA463; }
+  .list-name .chev { color: #8FD0A8; }
+}
+
+/* State picker — app-style searchable list (v0.1.16) */
+.fld { display: block; margin: 14px 0 10px; }
+.fld > span { display: block; font-weight: 700; margin-bottom: 6px; }
+.fld input[type="search"] {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem;
+  padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+.state-list { border: 2px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--card); margin: 6px 0 14px; }
+.state-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box;
+  padding: 15px 16px; background: var(--card); color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--border);
+  font: inherit; text-align: left; cursor: pointer; min-height: 56px;
+}
+.state-row:last-child { border-bottom: 0; }
+.state-row[hidden] { display: none; }
+.state-name { font-size: 1.15rem; font-weight: 700; }
+.state-row .badge { margin-left: auto; font-size: .78rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+.badge-t1 { background: #E2F1E6; color: #0B6B34; }
+.badge-t2 { background: #EFE9DC; color: #5A5348; }
+.state-check { color: var(--green); font-weight: 800; font-size: 1.2rem; }
+@media (prefers-color-scheme: dark) {
+  .badge-t1 { background: #24402C; color: #8FD0A8; }
+  .badge-t2 { background: #33302A; color: #CFC6B4; }
+  .state-check { color: #8FD0A8; }
+}
+
+/* Buying Helpers + screener (v0.1.25) */
+/* Slim entry rows: deliberately quieter than the main action buttons so
+   the home page does not get busier (Bill, 2026-12-13). */
+.slim-row {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  min-height: 52px; padding: 9px 16px 9px 19px; margin: 10px 0;
+  font: inherit; font-size: 1.12rem; font-weight: 800; text-align: left;
+  color: var(--ink); text-decoration: none;
+  background: var(--card); border: 2px solid var(--green); border-radius: var(--radius);
+}
+.slim-row .icon { font-size: 1.5rem; line-height: 1; width: 44px; flex: none;
+  display: flex; align-items: center; justify-content: center; text-align: center; }
+.slim-row .sub { display: block; font-size: 0.95rem; font-weight: 700; color: var(--sub-ink); }
+.slim-row .chev { margin-left: auto; color: var(--green); font-weight: 900; font-size: 1.3rem; }
+.screen-link-wrap { text-align: center; margin: 4px 0 0; }
+/* A little extra air above Buying Helpers in the stacked home layout
+   (Bill, 2026-12-14): the main tools (Browse / Search / Check) read as
+   one group and Buying Helpers starts the next. The standard gap
+   between stacked home buttons is 12px (.btn margin 12px 0, collapsed);
+   this makes the gap above Buying Helpers 20px (+8px) — a modest bump,
+   not a section break. Stacked layouts only: at >=900px the home grid
+   zeroes item margins and Buying Helpers already heads the right
+   column, so no extra space is needed (or wanted) there. */
+@media (max-width: 899px) {
+  .hm-helpers { margin-top: 20px; }
+}
+/* Primary vs secondary home buttons (Bill, 2026-12-14): the main
+   tools — My Shopping List, Browse Foods, Search Foods, Check an
+   Item — are full-size cards; the secondary tools — Buying Helpers,
+   At the Register, Share — are slimmer, quieter rows. One style
+   family throughout (white cards, green borders, the same 44px icon
+   slot, so every title still starts at the same x per v0.1.53): the
+   difference is size and weight only. Primaries: min-height 78px,
+   18px vertical padding, 1.42rem titles at weight 900, 2rem icons —
+   about 82px tall as rendered. Secondaries: min-height 48px, 7px
+   vertical padding, 1.05rem titles, 0.9rem subs — about 51px tall.
+   Scoped to the home grid so .btn/.slim-row keep their standard
+   sizes on every other page; in the wide layout the same classes put
+   big primaries in the left column and slim secondaries in the
+   right, so the size language carries over unchanged. Share moved
+   from .btn to .slim-row to sit with the secondary group. */
+.home-grid .btn { min-height: 78px; padding-top: 18px; padding-bottom: 18px;
+  font-size: 1.42rem; font-weight: 900; }
+.home-grid .btn .icon { font-size: 2rem; }
+.home-grid .slim-row { min-height: 48px; padding-top: 7px; padding-bottom: 7px;
+  font-size: 1.05rem; }
+.home-grid .slim-row .sub { font-size: 0.9rem; }
+.home-grid .slim-row .icon { font-size: 1.35rem; }
+.size-rule { font-weight: 800; color: var(--green-dark); }
+.helper-card h2 { font-size: 1.25rem; }
+.helper-widget .oz-in { margin: 6px 0; }
+.helper-out { margin-top: 14px; }
+.helper-big { font-size: 1.55rem; font-weight: 900; margin: 6px 0; color: var(--green-dark); }
+.helper-big.over { color: var(--red-text); }
+/* Segmented per-pound / per-each toggle and the size stepper */
+.seg { display: flex; gap: 8px; margin: 12px 0; align-items: stretch; }
+.seg-btn {
+  flex: 1; font: inherit; font-size: 1.1rem; font-weight: 800;
+  min-height: 52px; padding: 10px 12px; cursor: pointer;
+  border: 2.5px solid var(--green); border-radius: 12px;
+  background: #fff; color: var(--green-dark);
+}
+.seg-btn[aria-pressed="true"] { background: var(--green); color: #fff; }
+.sz-num {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; font-weight: 900; color: var(--ink);
+  border: 2.5px solid var(--green); border-radius: 12px; background: var(--card);
+}
+.sz-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.sz-btn { justify-content: center; text-align: center; margin: 0; min-height: 60px; font-size: 1.4rem; }
+.opt-row[aria-pressed="true"] { background: var(--green-bg); border-color: var(--green); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (prefers-color-scheme: dark) {
+  .slim-row { background: var(--card); border-color: #3FA463; color: #FFFFFF; }
+  .slim-row .sub { color: #EDE6D6; }
+  .slim-row .chev { color: #8FD0A8; }
+  .size-rule { color: #8FD0A8; }
+  .helper-big { color: #8FD0A8; }
+  .helper-big.over { color: #F0938C; }
+  .seg-btn { background: var(--card); border-color: #3FA463; color: #FFFFFF; }
+  .seg-btn[aria-pressed="true"] { background: var(--green); color: #FFFFFF; }
+  .sz-num { border-color: #3FA463; color: #FFFFFF; }
+  .opt-row[aria-pressed="true"] { background: var(--green-bg); border-color: #3FA463; }
+}
+
+/* Search (v0.1.17) */.fld input[type="text"] {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem;
+  padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+.result-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; box-sizing: border-box; padding: 13px 16px;
+  background: var(--card); color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--border);
+  font: inherit; text-align: left; cursor: pointer; text-decoration: none;
+}
+.result-row:last-child { border-bottom: 0; }
+
+/* At the register + "couldn't buy this" capture (v0.1.40). Colors ride
+   the shared variables, so both modes work; text-bearing controls name
+   their color through their existing classes (.btn, .link-btn,
+   .remove-btn), and the photo input names its own. */
+.declined-photo { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 10px 0; }
+.declined-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; flex: none; }
+.declined-upc { font-size: 1.6rem; font-weight: 900; letter-spacing: 1px; margin: 6px 0 0; color: var(--ink); }
+input.photo-input { font: inherit; font-size: 1.05rem; color: var(--ink); padding: 8px 0; width: 100%; }
+
+/* Save to home screen (v0.1.26) — a slim card low on the home screen.
+   Every text-bearing element names its color (the iOS link-blue rule). */
+.save-card { position: relative; }
+.save-title { margin-top: 0; padding-right: 48px; font-size: 1.3rem; }
+.save-close {
+  position: absolute; top: 10px; right: 10px;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 2.5px solid var(--green); background: var(--card); color: var(--green-dark);
+  font: inherit; font-size: 1.15rem; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.save-steps { margin-top: 14px; }
+.save-list { margin: 8px 0; padding-left: 28px; }
+.save-list li { padding: 9px 0; font-size: 1.1rem; color: var(--ink); }
+.save-list li strong { display: block; font-size: 1.22rem; font-weight: 800; color: var(--ink); }
+.save-list .step-sub { display: block; color: var(--sub-ink); font-size: 1rem; margin-top: 2px; }
+.share-glyph { color: var(--green); vertical-align: -7px; margin-right: 7px; }
+.calc-glyph { width: 1em; height: 1em; vertical-align: -0.1em; }
+.foot-save { padding-left: 0; }
+@media (prefers-color-scheme: dark) {
+  .save-close { background: var(--card); border-color: #3FA463; color: #FFFFFF; }
+  .share-glyph { color: #8FD0A8; }
+}
+
+/* Wide screens (v0.1.44) — Bill, 2026-12-14: on desktop the app was one
+   phone-width column adrift in empty space. Everything in this section
+   is keyed at 600px and up, so phone rendering below 600px is exactly
+   what it was. app.js marks home, browse and search with .layout-wide;
+   every other view keeps a single centered reading column. */
+@media (min-width: 600px) {
+  /* Tablet portrait and landscape phones: a modestly wider column. */
+  .wrap { max-width: 672px; }
+  /* Browse groups, browse items and search results flow into grids
+     instead of one long list. Grid items keep their own margins at
+     phone widths; here the grid gap takes over that job. */
+  .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 14px; }
+  .grid-list .row-btn, .grid-list .add-mini { margin-top: 0; margin-bottom: 0; }
+  /* Browse group items: a food's name and its Add to list button are
+     ONE unit. On the phone the pair fills a single full-width row, so
+     the pairing is obvious; in the wide grid the two separately
+     bordered buttons read as unrelated tiles (Bill's screenshot,
+     2026-12-14). At 600px+ the row itself becomes the card and the
+     name button goes borderless inside it, leaving the Add to list
+     button as the one clear action belonging to that food. */
+  .grid-list .item-row { background: var(--card); border: 2px solid var(--row-border);
+    border-radius: var(--radius); padding: 10px 12px; align-items: center; }
+  .grid-list .item-row .row-btn { border: 0; background: transparent; padding: 6px 8px; min-height: 0; }
+  .result-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;
+    border: 0; border-radius: 0; background: transparent; overflow: visible; }
+  .result-list .result-row { border: 2px solid var(--row-border); border-radius: 14px; }
+}
+@media (min-width: 900px) {
+  /* Reading views (check, item, helpers, list, register, declined,
+     screener, pickers): a comfortable centered column, not stretched. */
+  main.wrap, footer.wrap { max-width: 672px; }
+  /* Wide views: home, browse, search. */
+  main.wrap.layout-wide, footer.wrap.layout-wide { max-width: 1132px; }
+  /* Home becomes two columns. The DOM order is unchanged from the phone
+     layout — main actions first, then the secondary cards — so focus
+     and reading order stay logical; grid placement alone moves the
+     secondary cards into the right column and the screener link under
+     the main actions in the left column. */
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 20px;
+    grid-auto-flow: dense; align-items: start; }
+  .home-grid > * { margin-top: 0; margin-bottom: 0; }
+  .hm-search, .hm-check, .hm-browse, .hm-list, .hm-screen { grid-column: 1; }
+  .hm-helpers, .hm-register, .hm-share, .hm-note, .hm-save { grid-column: 2; }
+  .hm-save .card { margin: 0; }
+}
+/* Short screens (a phone in landscape): slim the header and stage
+   banner so they do not crowd the little vertical space there is.
+   Keyed on height alone, so tall windows are untouched. */
+@media (max-height: 500px) {
+  .topbar { padding-top: 4px; padding-bottom: 4px; }
+  .list-shortcut, .lang-toggle { height: 40px; }
+  .brand img { height: 36px; }
+  .brand-name { font-size: 1.35rem; }
+  #stage-banner { padding-top: 5px; padding-bottom: 5px; }
+  main.wrap { padding-top: 10px; }
+}
+
+/* Safe-area insets (Bill, 2026-12-14) — the viewport uses
+   viewport-fit=cover, so the page paints edge to edge; these rules keep
+   content clear of the notch, the landscape side insets, and the home
+   indicator while the backgrounds bleed into those areas. On devices
+   without insets every env() below is 0 and nothing changes. */
+.sticky-head {
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--cream);
+}
+/* The stage banner (dev/test) paints its own color across the top
+   strip; its text keeps the banner's usual 10px, below the inset.
+   Production has no banner — the strip is the topbar's cream. */
+#stage-banner {
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  /* v0.1.77 (G17): side insets too — in landscape the banner text used
+     to run under the notch while the topbar content cleared it. */
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.topbar {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+@media (max-width: 520px) {
+  .topbar {
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+}
+.wrap {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.foot { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }

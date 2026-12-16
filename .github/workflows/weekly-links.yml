@@ -1,0 +1,26 @@
+name: Weekly link check
+
+on:
+  schedule:
+    - cron: "23 14 * * 1"   # Mondays, off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: External links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: App version
+        run: |
+          APP_VERSION=$(node -p "require('./version.json').version")
+          echo "# Covered Cart app version: $APP_VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Covered Cart app version: $APP_VERSION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check external URLs
+        run: node tests/check-links.mjs
