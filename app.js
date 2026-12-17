@@ -106,6 +106,7 @@ const STR = {
     reportPrompt4: "Anything else?",
     reportDetailsHead: "Details about my phone and the app:",
     reportDetailVersion: "App version",
+    reportDetailData: "Data version",
     reportDetailState: "State",
     reportDetailLang: "Language",
     reportDetailDevice: "Phone and browser",
@@ -123,9 +124,9 @@ const STR = {
     away: "away",
     moreResults: "…and {n} more. Try a longer name or a different spelling.",
     noSearchResults: "We couldn't find \"{q}\" in {state}'s lists. Try another spelling, or browse the food list.",
-    dataTier1: "{state}: the state's barcode list ({date}). It can say yes or no for a barcode.",
-    dataTier2: "{state}: the state's food list ({date}). It gives rules to check foods. It does not list barcodes.",
     dataUpdatedLine: "Food data updated: {date}",
+    dataTier1: "{state} barcode list ({date})",
+    dataTier2: "{state} food list ({date})",
     offlineSaved: "{state} data is saved for offline use.",
     checkTitle: "Check an Item",
     scanBtn: "Scan the barcode",
@@ -174,7 +175,7 @@ const STR = {
     verdictYes: "You can buy this",
     verdictCheck: "Probably — check the rules",
     verdictNo: "WIC doesn't pay for this one",
-    disclaimer: "Covered Cart is a free helper. It is NOT part of WIC or any state program. The store register is the final word.",
+    disclaimer: "Covered Cart is a free helper, not part of WIC. The store register is the final word.",
     home: "Home",
     sizeRule: "Size rule:",
     helpersTitle: "Buying Helpers",
@@ -441,6 +442,7 @@ const STR = {
     reportPrompt4: "¿Algo más?",
     reportDetailsHead: "Detalles de mi teléfono y de la aplicación:",
     reportDetailVersion: "Versión de la aplicación",
+    reportDetailData: "Versión de los datos",
     reportDetailState: "Estado",
     reportDetailLang: "Idioma",
     reportDetailDevice: "Teléfono y navegador",
@@ -458,9 +460,9 @@ const STR = {
     away: "de distancia",
     moreResults: "…y {n} más. Pruebe un nombre más largo u otra forma de escribirlo.",
     noSearchResults: "No encontramos \"{q}\" en las listas de {state}. Pruebe otra ortografía o explore la lista de alimentos.",
-    dataTier1: "Datos de {state}: la lista de códigos de barras del estado ({date}). Puede decir sí o no para un código de barras.",
-    dataTier2: "Datos de {state}: la lista de alimentos del estado ({date}). Da reglas para revisar, no códigos de barras.",
     dataUpdatedLine: "Datos de alimentos actualizados: {date}",
+    dataTier1: "Lista de códigos de barras de {state} ({date})",
+    dataTier2: "Lista de alimentos de {state} ({date})",
     offlineSaved: "Datos de {state}: guardados para usar sin conexión.",
     checkTitle: "Revisar un producto",
     scanBtn: "Escanear el código de barras",
@@ -509,7 +511,7 @@ const STR = {
     verdictYes: "Puede comprar esto",
     verdictCheck: "Probablemente — revise las reglas",
     verdictNo: "Este no lo paga WIC",
-    disclaimer: "Covered Cart es una ayuda gratuita. NO es parte de WIC ni de ningún programa estatal. La caja registradora de la tienda tiene la última palabra.",
+    disclaimer: "Covered Cart es una ayuda gratuita, no es parte de WIC. La caja registradora de la tienda tiene la última palabra.",
     home: "Inicio",
     sizeRule: "Regla de tamaño:",
     helpersTitle: "Ayudas para comprar",
@@ -699,7 +701,7 @@ let STATES = {
 const DATA_BASE = "https://coveredcart.com/data/";
 const DATA_SCHEMA_KNOWN = 1;
 let dataSource = "local";   // "remote" once the manifest is accepted
-let dataTag = null;         // manifest tag of the dataset in use (footer line)
+let dataTag = null;         // manifest tag of the dataset in use (cache keys)
 let dataManifestPacks = null; // accepted manifest's pack list (name → {rows, bytes}); warm-up validates names against it
 let dataManifestLabel = null; // optional human-readable label from a future data manifest (v0.1.77, G16)
 
@@ -1101,7 +1103,7 @@ const view = document.getElementById("view");
 /* Semantic versioning (Bill, 2026-12-12): for now only the patch number
    moves — v0.1.13, v0.1.14, … The old sequential "v13"/"v14" labels map
    onto the patch position. */
-const APP_VERSION = "v0.1.94";
+const APP_VERSION = "v0.1.98";
 /* Stage banner: on dev/test a fixed banner across the very top names the
    stage, and the footer version line carries the stage tag. Production
    (STAGE "") renders neither. Text follows the app's language. */
@@ -1122,10 +1124,12 @@ function renderStageBanner() {
 }
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-/* Human-readable label for a data tag (v0.1.77, G16). Prefers a manifest
-   "label" field when the data repo provides one; otherwise derives the
-   date from the tag's import date (tags are import-YYYY-MM-DD-name).
-   Manual month names — no Intl dependence in old webviews. */
+/* Human-readable label for a data tag. Prefers a manifest "label"
+   field when the data repo provides one; otherwise derives the date
+   from the tag's import date (tags are import-YYYY-MM-DD-name).
+   Manual month names — no Intl dependence in old webviews. Used by
+   the About page's versions line (the footer dropped it, Bill
+   2026-12-16). */
 function dataLabelFor(tag) {
   if (dataManifestLabel) return dataManifestLabel;
   const m = String(tag).match(/(\d{4})-(\d{2})-(\d{2})/);
@@ -1137,11 +1141,20 @@ function dataLabelFor(tag) {
     : MONTHS_EN[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
 }
 
+/* The footer is fixed tight to the bottom of the screen (Bill,
+   2026-12-16), so it leaves the flow — reserve exactly its height at
+   the end of the page, or it would cover the last content. Its
+   height varies with language, state and width, so measure the real
+   element after its text is set, and again on resize/rotation. */
+function syncFootSpace() {
+  const foot = document.getElementById("foot");
+  if (foot) document.body.style.paddingBottom = foot.offsetHeight + "px";
+}
+window.addEventListener("resize", syncFootSpace);
+
 function setChrome() {
   document.documentElement.lang = lang;
   renderStageBanner();
-  document.getElementById("foot-ver").textContent = "Covered Cart " + APP_VERSION +
-    (STAGE ? " · " + t(STAGE === "test" ? "stageTagTest" : "stageTagDev") : "");
   document.getElementById("lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
   document.getElementById("lang-es").setAttribute("aria-pressed", lang === "es" ? "true" : "false");
   document.getElementById("foot-disclaimer").textContent = t("disclaimer");
@@ -1149,19 +1162,10 @@ function setChrome() {
   if (aboutLink) aboutLink.textContent = t("aboutLink");
   const helpLink = document.getElementById("foot-help");
   if (helpLink) helpLink.textContent = t("helpLink");
-  const dataLine = stateCode && STATES[stateCode]
-    ? t(STATES[stateCode].tier === 1 ? "dataTier1" : "dataTier2",
-        { state: STATES[stateCode].name, date: STATES[stateCode].sourceDate })
-    : "";
-  /* v0.1.77 (G16): end users get a human-readable date, not the raw
-     import tag ("import-2026-12-14-apl-cleanup"). A future manifest may
-     carry a label; until then, derive the date from the tag. */
-  const tagLine = dataTag ? t("dataUpdatedLine", { date: dataLabelFor(dataTag) }) : "";
-  document.getElementById("foot-data").textContent =
-    [dataLine, tagLine].filter(Boolean).join(" · ");
   const pillLabel = document.getElementById("list-shortcut-label");
   if (pillLabel) pillLabel.textContent = t("myListShort");
   updateListBadge();
+  syncFootSpace();
 }
 document.getElementById("lang-en").addEventListener("click", () => { lang = "en"; prefs.lang = lang; savePrefs(); setChrome(); route(); });
 document.getElementById("lang-es").addEventListener("click", () => { lang = "es"; prefs.lang = lang; savePrefs(); setChrome(); route(); });
@@ -3925,6 +3929,18 @@ function wireSaveSection() {
    register-final-word statements, data provenance, the analytics
    disclosure, and the on-device privacy promises. Works with or without
    a state selected (route() exempts it from the state check). */
+/* Versions live on the About page, not in the footer (Bill,
+   2026-12-16): app version (plus stage tag on dev/test) and the
+   dataset updated date. The state's own list version/date rides in
+   the About data card above (aboutData + the dataTier line). The
+   problem-report email carries both as well (buildReportMailto). */
+function aboutVersionsLine() {
+  const ver = "Covered Cart " + APP_VERSION +
+    (STAGE ? " · " + t(STAGE === "test" ? "stageTagTest" : "stageTagDev") : "");
+  const upd = dataTag ? t("dataUpdatedLine", { date: dataLabelFor(dataTag) }) : "";
+  return [ver, upd].filter(Boolean).join(" · ");
+}
+
 function renderAbout() {
   const st = stateCode && STATES[stateCode] ? STATES[stateCode] : null;
   const dataLine = st
@@ -3939,6 +3955,7 @@ function renderAbout() {
     <div class="card"><p style="margin:0">${esc(t("aboutPrivacy"))}</p></div>
     ${saveSectionHtml()}
     <div class="card"><p style="margin:0">${esc(t("aboutHelpQ"))} <a href="#/help">${esc(t("aboutHelpLink"))}</a></p></div>
+    <p class="small muted" style="text-align:center">${esc(aboutVersionsLine())}</p>
     <a class="btn" href="#/">← ${esc(t("back"))} ${esc(t("home"))}</a>`;
   wireSaveSection();
   focusTitle();
@@ -4065,6 +4082,7 @@ function buildReportMailto(androidVersion) {
     t("reportPrompt4"), "", "",
     "— " + t("reportDetailsHead"),
     t("reportDetailVersion") + ": " + APP_VERSION,
+    t("reportDetailData") + ": " + (dataTag || "—"),
     t("reportDetailState") + ": " + st,
     t("reportDetailLang") + ": " + t(lang === "en" ? "reportLangEn" : "reportLangEs"),
     t("reportDetailDevice") + ": " + reportDeviceLine(androidVersion),
