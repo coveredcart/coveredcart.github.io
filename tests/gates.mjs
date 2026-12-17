@@ -277,6 +277,68 @@ gate("state-boxes-coverage", () => {
   return `${boxes.length} boxes cover all ${codes.size} jurisdictions`;
 });
 
+/* Location permission denied (Bill, 2026-12-16): a denial is not
+   "no stores found" and must not fail silently — both location flows
+   route GeolocationPositionError code 1 (PERMISSION_DENIED) to a
+   plain-language message, EN + ES. Wording history, all Bill-tested
+   on his iPhone the same day: v0.1.91 pointed at a Covered Cart entry
+   in iOS Location Services, which does not exist; v0.1.92 pointed at
+   Safari's per-website location setting; v0.1.93 explained the
+   home-screen limit at length. Bill's settled direction: keep the
+   message minimal — location is not available, pick manually — and
+   don't show the location buttons at all when availability is known
+   up front (no geolocation, or the Permissions API reports denied).
+   A denial learned from an actual request is remembered for the
+   session and hides the buttons from then on. Automatic (non-manual)
+   state detection stays silent on denial. */
+gate("geo-denied-messages", () => {
+  const strStart = appJs.indexOf("const STR = {");
+  const strEnd = appJs.indexOf("\n};", strStart);
+  assert(strStart > -1 && strEnd > strStart, "STR not found in app.js");
+  const STR = eval(appJs.slice(strStart, strEnd + 3) + "\n;STR;");
+  for (const key of ["geoDenied", "storeGeoDenied"]) {
+    assert(STR.en[key] && STR.es[key], `${key} missing in EN or ES`);
+    assert(STR.en[key].startsWith("Location is not available.") &&
+      STR.en[key].includes(key === "geoDenied" ? "pick your state" : "pick your store"),
+      `${key} EN is not the minimal not-available message`);
+    assert(!STR.en[key].includes("Home Screen") && !STR.en[key].includes("Website Settings") &&
+      !STR.en[key].includes("Location Services"),
+      `${key} EN still carries an explanation or Settings walk-through`);
+    assert(STR.es[key].startsWith("La ubicación no está disponible.") &&
+      STR.es[key].includes(key === "geoDenied" ? "su estado" : "su tienda"),
+      `${key} ES is not the minimal not-available message`);
+    assert(!STR.es[key].includes("pantalla de inicio") && !STR.es[key].includes("Ajustes del sitio web") &&
+      !STR.es[key].includes("Localización, luego Covered Cart"),
+      `${key} ES still carries an explanation or Settings walk-through`);
+  }
+  assert(appJs.includes('navigator.permissions.query({ name: "geolocation" })'),
+    "no up-front Permissions API probe for geolocation");
+  const rsStart = appJs.indexOf("function renderState(");
+  const rsEnd = appJs.indexOf("function pickState(", rsStart);
+  assert(rsStart > -1 && rsEnd > rsStart, "renderState not found");
+  assert(appJs.slice(rsStart, rsEnd).includes('geoButtonOk() ? `<button type="button" id="geo-btn"'),
+    "state picker does not gate the location button on geoButtonOk()");
+  const rtStart = appJs.indexOf("function renderStore(");
+  const rtEnd = appJs.indexOf("STORE_NAME_PATTERNS_BUILTIN", rtStart);
+  assert(rtStart > -1 && rtEnd > rtStart, "renderStore not found");
+  assert(appJs.slice(rtStart, rtEnd).includes('geoButtonOk() ? `<button type="button" id="store-geo-btn"'),
+    "store picker does not gate the location button on geoButtonOk()");
+  const sugStart = appJs.indexOf("async function suggestStoreFromLocation(");
+  const sugEnd = appJs.indexOf("function renderState(", sugStart);
+  assert(sugStart > -1 && sugEnd > sugStart, "suggestStoreFromLocation not found");
+  const sugBody = appJs.slice(sugStart, sugEnd);
+  assert(sugBody.includes("geoDeniedKnown = true") && sugBody.includes('t("storeGeoDenied")'),
+    "store suggestion does not record a permission denial and show storeGeoDenied");
+  const detStart = appJs.indexOf("function detectState(");
+  const detEnd = appJs.indexOf("function stopScan(", detStart);
+  assert(detStart > -1 && detEnd > detStart, "detectState not found");
+  const detBody = appJs.slice(detStart, detEnd);
+  assert(detBody.includes("manual && err && err.code === 1") && detBody.includes('t("geoDenied")') &&
+    detBody.includes("geoDeniedKnown = true"),
+    "state detection does not record a permission denial and show geoDenied on a manual denial");
+  return "the location buttons render only when availability is not known-denied (Permissions API probe + no-geolocation check); a denial from a real request is remembered for the session and hides them; the denial message is minimal — not available, pick manually (EN + ES); automatic detection stays silent";
+});
+
 /* 8. Web manifest — required fields, icons exist at their declared sizes,
       screenshots exist. */
 gate("manifest-integrity", () => {
@@ -1018,6 +1080,180 @@ gateAsync("help-page", async () => {
   return "Help view renders EN+ES with all sections; one shared footer carries About + Help on every view (no per-view minimal variant); link labels are About/Acerca de + Help/Ayuda with the About heading untouched; the tap-time mailto draft carries prompts + version/state/language/device/screen/installed/online + the raw browser-reported UA line in both languages, and the friendly device line never states a UA-parsed OS version (Android version only from Client Hints); no form collects anything";
 });
 
+/* 18. Save placement (v0.1.88, Bill 2026-12-16) — the corrected
+       model, in Bill's words: "The add to home page would live on the
+       main page where it currently is until done or dismissed. The
+       long term details about it live in the about and help pages."
+       So the HOME CARD IS UNTOUCHED (shows until installed or
+       dismissed, ✕ and all), the footer's Save link is gone, the
+       standalone #/save view is retired (its route redirects to
+       About), and About + Help each carry a permanent save DETAILS
+       section: explainer + platform steps, the real install button
+       while the browser offers a prompt, the already-saved note once
+       installed — and no ✕ anywhere in it, because dismissal belongs
+       to the home card only and never hides these details. In Help
+       the section sits before the report section, which stays last;
+       in About it sits after the privacy card, before the Help
+       cross-link. This gate drives the app's own render functions
+       through a stub DOM across the states that matter. */
+gateAsync("save-placement", async () => {
+  const extractFn = (name) => {
+    let start = appJs.indexOf(`function ${name}(`);
+    assert(start > -1, `${name} not found in app.js`);
+    if (appJs.slice(start - 6, start) === "async ") start -= 6; // keep the async keyword (promptInstall)
+    let depth = 0;
+    for (let i = appJs.indexOf("{", start); i < appJs.length; i++) {
+      if (appJs[i] === "{") depth++;
+      else if (appJs[i] === "}") { depth--; if (!depth) return appJs.slice(start, i + 1); }
+    }
+    throw new Error(`${name}: unbalanced braces`);
+  };
+  /* The real STR table, sliced whole (same anchor as str-parity). */
+  const strStart = appJs.indexOf("const STR = {");
+  assert(strStart > -1, "STR not found in app.js");
+  const strEnd = appJs.indexOf("\n};", strStart);
+  assert(strEnd > strStart, "STR end not found in app.js");
+  const STR = eval(appJs.slice(strStart, strEnd + 3) + "\n;STR;");
+  /* Source-level placement: footer link gone everywhere, the view
+     retired, the route a redirect, the home card intact. */
+  const html = readFileSync("index.html", "utf8");
+  assert(!html.includes('id="foot-save"'), "index.html still carries the footer Save link");
+  assert(!appJs.includes("foot-save"), "app.js still references the footer Save link");
+  assert(!appJs.includes("function renderSave("), "renderSave still exists — the standalone save view should be retired");
+  assert(!appJs.includes("save-view-btn"), "app.js still references the retired view's install button");
+  assert(appJs.includes('if (parts[0] === "save") { location.hash = "#/about"; return renderAbout(); }'),
+    "route() does not redirect #/save to About");
+  const css = readFileSync("styles.css", "utf8");
+  assert(!css.includes(".foot-save"), "styles.css still styles the removed footer Save link");
+  const homeStart = appJs.indexOf("function renderHome(");
+  const homeEnd = appJs.indexOf("function renderStore(", homeStart);
+  assert(homeStart > -1 && homeEnd > homeStart, "renderHome not found in app.js");
+  const homeBody = appJs.slice(homeStart, homeEnd);
+  assert(homeBody.includes('id="save-slot"') && homeBody.includes("saveCardHtml()") && homeBody.includes("wireSaveCard()"),
+    "renderHome lost the save card slot or its wiring — the home card must stay exactly as it was");
+  /* Stub DOM + globals, the way the other async gates stub theirs. */
+  const makeDocument = () => {
+    const els = new Map();
+    const mk = (id) => ({
+      id, innerHTML: "", textContent: "", hidden: false, value: "", listeners: {},
+      addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
+      querySelector() { return null; },
+      classList: { add() {}, remove() {}, toggle() {} },
+      setAttribute() {}, focus() {},
+    });
+    return { getElementById(id) { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); } };
+  };
+  let document = makeDocument();
+  let view = document.getElementById("view");
+  let lang = "en";
+  let stateCode = "IL";
+  const STATES = { IL: { tier: 1, name: "Illinois", sourceDate: "October 2026" } };
+  const WIC_CLINICS = {};
+  let prefs = { installed: false, saveDismissed: false };
+  const savePrefs = () => {};
+  let standalone = false;
+  const window = { matchMedia: () => ({ matches: standalone }), navigator: {}, scrollTo() {} };
+  const navigator = { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" };
+  let deferredInstallPrompt = null;
+  let deferredInstallPromptUsed = false;
+  const SHARE_GLYPH = "";
+  const focusTitle = () => {};
+  const t = (key, vars) => {
+    let s = (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+    if (vars) for (const k in vars) s = s.replace("{" + k + "}", vars[k]);
+    return s;
+  };
+  const names = ["esc", "isStandalone", "isIOSDevice", "isAndroidDevice", "saveCardShouldShow",
+    "saveStepsHtml", "saveCardHtml", "saveSectionHtml", "wireSaveSection", "promptInstall",
+    "verdictBadge", "renderAbout", "renderHelp"];
+  const F = eval(names.map(extractFn).join("\n") +
+    "\n;({ saveCardShouldShow, saveCardHtml, renderAbout, renderHelp });");
+  const reset = () => {
+    prefs = { installed: false, saveDismissed: false };
+    standalone = false;
+    deferredInstallPrompt = null;
+    lang = "en";
+  };
+  const renderBoth = () => {
+    F.renderAbout();
+    const about = view.innerHTML;
+    F.renderHelp();
+    const help = view.innerHTML;
+    return { about, help };
+  };
+  /* Default state: not installed, not dismissed, no prompt offered
+     yet — both pages show the full details (explainer + steps), no
+     install button, and NO ✕. */
+  reset();
+  let pair = renderBoth();
+  for (const [name, body] of [["About", pair.about], ["Help", pair.help]]) {
+    assert(body.includes(STR.en.saveTitle), `${name}: save section title missing`);
+    assert(body.includes(STR.en.saveBenefit), `${name}: save section explainer missing`);
+    assert(body.includes(STR.en.saveDesktopNote), `${name}: save section steps missing`);
+    assert(!body.includes('id="save-close"'), `${name}: save section carries a dismiss ✕ — dismissal belongs to the home card only`);
+    assert(!body.includes('id="save-action"'), `${name}: install button shown before the browser offered a prompt`);
+  }
+  /* Placement: About — after the privacy card, before the Help
+     cross-link (which stays). Help — before the report section,
+     whose heading remains the page's last h2. */
+  assert(pair.about.indexOf(STR.en.aboutPrivacy) < pair.about.indexOf(STR.en.saveTitle) &&
+         pair.about.indexOf(STR.en.saveTitle) < pair.about.indexOf(STR.en.aboutHelpQ),
+    "About: save section is not between the privacy card and the Help cross-link");
+  assert(pair.about.includes('href="#/help"'), "About lost its Help cross-link");
+  assert(pair.help.indexOf(STR.en.saveTitle) < pair.help.indexOf(STR.en.helpReportTitle),
+    "Help: save section does not precede the report section");
+  const lastH2 = pair.help.slice(pair.help.lastIndexOf("<h2>"));
+  assert(lastH2.includes(STR.en.helpReportTitle), "Help: the report section is no longer the last section");
+  /* The home card in the same state: untouched, ✕ and all. */
+  assert(F.saveCardShouldShow() === true, "saveCardShouldShow is false in the default state");
+  const card = F.saveCardHtml();
+  assert(card.includes('id="save-card"') && card.includes('id="save-close"') && card.includes('id="save-action"'),
+    "the home save card lost its card, close button, or action button");
+  /* Dismissed: the home card hides — and the About/Help details
+     REMAIN (dismissal belongs to the home card only). */
+  prefs.saveDismissed = true;
+  assert(F.saveCardShouldShow() === false, "a dismissed home card should not show");
+  assert(F.saveCardHtml() === "", "a dismissed home card still renders");
+  pair = renderBoth();
+  assert(pair.about.includes(STR.en.saveDesktopNote) && pair.help.includes(STR.en.saveDesktopNote),
+    "dismissing the home card hid the About/Help save details — they must stay reachable");
+  /* A live install prompt: both sections gain the real button. */
+  reset();
+  deferredInstallPrompt = { prompt() {}, userChoice: Promise.resolve({ outcome: "dismissed" }) };
+  pair = renderBoth();
+  assert(pair.about.includes('id="save-action"') && pair.about.includes(STR.en.saveBtn),
+    "About: no real install button while the browser offers a prompt");
+  assert(pair.help.includes('id="save-action"') && pair.help.includes(STR.en.saveBtn),
+    "Help: no real install button while the browser offers a prompt");
+  /* Installed: both sections shrink to the already-saved note — real
+     text, no button, no steps pitch — and the home card is gone. */
+  reset();
+  prefs.installed = true;
+  pair = renderBoth();
+  for (const [name, body] of [["About", pair.about], ["Help", pair.help]]) {
+    assert(body.includes(STR.en.saveAlready), `${name}: installed state does not show the already-saved note`);
+    assert(!body.includes('id="save-action"'), `${name}: installed state still shows an install button`);
+    assert(!body.includes(STR.en.saveDesktopNote), `${name}: installed state still shows the steps pitch`);
+  }
+  assert(F.saveCardHtml() === "", "the home card renders when the app is installed");
+  /* Running standalone counts as installed for the section. */
+  reset();
+  standalone = true;
+  pair = renderBoth();
+  assert(pair.about.includes(STR.en.saveAlready) && pair.help.includes(STR.en.saveAlready),
+    "a standalone run does not show the already-saved note in About/Help");
+  /* Spanish: the section renders from the ES table on both pages. */
+  reset();
+  lang = "es";
+  pair = renderBoth();
+  assert(pair.about.includes(STR.es.saveTitle) && pair.about.includes(STR.es.saveDesktopNote),
+    "About: the ES save section is missing or untranslated");
+  assert(pair.help.includes(STR.es.saveBenefit) && pair.help.includes(STR.es.saveTitle),
+    "Help: the ES save section is missing or untranslated");
+  lang = "en";
+  return "home card untouched (shows until installed/dismissed, ✕ intact); footer Save link and the #/save view are gone, #/save redirects to About; About + Help carry the permanent save details (explainer + steps, real install button while a prompt is offered, already-saved note once installed or standalone, no ✕), still present after the home card is dismissed; About places it after privacy before the Help cross-link, Help keeps the report section last; EN + ES";
+});
+
 /* 17. Live search (v0.1.87, Bill 2026-12-16) — Search Foods answers
        as the shopper types and Check an Item answers as digits are
        typed, under Bill's hard rule: NEVER a verdict for a partial
@@ -1211,6 +1447,147 @@ gateAsync("live-search", async () => {
     }
   }
   return "typing the bagels barcode stays neutral at every partial length (incl. paused PLU-length prefixes) and lands the hit at full length; a complete unlisted code lands the miss with close-number suggestions live; sticker number 4011 answers only when complete; live Search is byte-identical to button Search for Kroger yogurt / yógur / a no-match query, and clearing restores the empty state";
+});
+
+/* 18. Screener state links (v0.1.89, Bill 2026-12-16) — the states
+       the eligibility pre-screener cannot cover (AK and HI use their
+       own higher poverty guidelines; DC has no confirmable published
+       income figure) no longer lose the home screener link or bounce
+       off the screener route. Home shows the link for every state;
+       renderScreen shows those states a plain note plus one button
+       to their official WIC website (WIC_STATE_SITES) — no questions,
+       no limits, no verdict. The two maps must partition all 51
+       jurisdictions: every state in exactly one of WIC_CLINICS
+       (screener, 48) or WIC_STATE_SITES (fallback, AK/DC/HI). */
+gateAsync("screener-state-links", async () => {
+  const extractFn = (name) => {
+    let start = appJs.indexOf(`function ${name}(`);
+    assert(start > -1, `${name} not found in app.js`);
+    let depth = 0;
+    for (let i = appJs.indexOf("{", start); i < appJs.length; i++) {
+      if (appJs[i] === "{") depth++;
+      else if (appJs[i] === "}") { depth--; if (!depth) return appJs.slice(start, i + 1); }
+    }
+    throw new Error(`${name}: unbalanced braces`);
+  };
+  const extractConst = (name) => {
+    const m = appJs.match(new RegExp(`const ${name} = (\\{[\\s\\S]*?\\n\\});`));
+    assert(m, `${name} not found in app.js`);
+    return eval("(" + m[1] + ")");
+  };
+  /* The real STR table, sliced whole (same anchor as str-parity). */
+  const strStart = appJs.indexOf("const STR = {");
+  const strEnd = appJs.indexOf("\n};", strStart);
+  assert(strStart > -1 && strEnd > strStart, "STR not found in app.js");
+  const STR = eval(appJs.slice(strStart, strEnd + 3) + "\n;STR;");
+  const fill = (s, state) => s.replaceAll("{state}", state);
+
+  /* The partition: 48 screener states + AK/DC/HI site links = all 51
+     jurisdictions, each in exactly one map. */
+  const WIC_CLINICS = extractConst("WIC_CLINICS");
+  const WIC_STATE_SITES = extractConst("WIC_STATE_SITES");
+  assert(appJs.includes("const WIC_SCREEN_STATES = Object.keys(WIC_CLINICS);"),
+    "WIC_SCREEN_STATES is no longer derived from WIC_CLINICS");
+  const clinicKeys = Object.keys(WIC_CLINICS);
+  assert(clinicKeys.length === 48, `WIC_CLINICS has ${clinicKeys.length} entries, expected exactly 48`);
+  const siteKeys = Object.keys(WIC_STATE_SITES).sort();
+  assert(JSON.stringify(siteKeys) === JSON.stringify(["AK", "DC", "HI"]),
+    `WIC_STATE_SITES keys are ${siteKeys.join(",")}, expected exactly AK, DC, HI`);
+  const allCodes = readJson("data/states.json").map((s) => s.code);
+  assert(allCodes.length === 51, `states.json has ${allCodes.length} jurisdictions, expected 51`);
+  for (const code of allCodes) {
+    const inClinics = code in WIC_CLINICS, inSites = code in WIC_STATE_SITES;
+    assert(inClinics !== inSites, `${code} must be in exactly one of WIC_CLINICS / WIC_STATE_SITES (clinics=${inClinics}, sites=${inSites})`);
+  }
+  for (const [code, url] of Object.entries(WIC_STATE_SITES)) {
+    const u = new URL(url);
+    assert(u.protocol === "https:" && u.hostname.endsWith(".gov"),
+      `${code}: WIC_STATE_SITES URL is not an https .gov address: ${url}`);
+  }
+
+  /* Home: the screener link renders unconditionally — no
+     WIC_SCREEN_STATES gate left in renderHome. */
+  const homeStart = appJs.indexOf("function renderHome(");
+  const homeEnd = appJs.indexOf("function renderStore(", homeStart);
+  assert(homeStart > -1 && homeEnd > homeStart, "renderHome not found in app.js");
+  const homeBody = appJs.slice(homeStart, homeEnd);
+  assert(homeBody.includes('href="#/screen"') && homeBody.includes('t("screenLink")'),
+    "renderHome lost the screener link");
+  assert(!homeBody.includes("WIC_SCREEN_STATES"),
+    "renderHome still gates the screener link on WIC_SCREEN_STATES — it must show for every state");
+
+  /* Functional: drive the app's own renderScreen through a stub DOM. */
+  const mkEl = () => ({ innerHTML: "", addEventListener() {}, querySelectorAll: () => [] });
+  const document = { getElementById: () => mkEl() };
+  const view = mkEl();
+  const STATES = {
+    IL: { tier: 1, name: "Illinois" },
+    AK: { tier: 1, name: "Alaska" },
+    HI: { tier: 1, name: "Hawaii" },
+    DC: { tier: 2, name: "District of Columbia" }
+  };
+  let stateCode = "IL";
+  let lang = "en";
+  let scr = null;
+  let homeCalls = 0;
+  const renderHome = () => { homeCalls++; };
+  const focusTitle = () => {};
+  const fmtMoney = (n) => "$" + n;
+  const WIC_SCREEN_STATES = Object.keys(WIC_CLINICS);
+  const WIC_LIMITS_MONTHLY = { 1: 2461, 2: 3337, 3: 4212, 4: 5088, 5: 5964, 6: 6839, 7: 7715, 8: 8591 };
+  const WIC_LIMIT_EXTRA = 876;
+  /* The app's REAL t() — extracted, never reimplemented here. A stub
+     with replaceAll masked the app's single-replace bug (v0.1.89 shipped
+     a literal "{state}" in screenStateNote's second slot). */
+  const t = eval(extractFn("t") + "\n;t;");
+  const esc = (s) => String(s);
+  const names = ["scrReset", "wicLimit", "renderScreenStateSite", "renderScreen"];
+  const F = eval(names.map(extractFn).join("\n") + "\n;({ renderScreen });");
+
+  /* Unit pin on the real t(): a repeated placeholder fills EVERY slot
+     (regression pin for the v0.1.89 "{state}" leak Bill screenshotted). */
+  for (const lg of ["en", "es"]) {
+    lang = lg;
+    const filledNote = t("screenStateNote", { state: "Alaska" });
+    assert(!filledNote.includes("{state}"), `${lg}: t() left a literal {state} in screenStateNote`);
+    assert(filledNote.split("Alaska").length - 1 === 2, `${lg}: screenStateNote should name the state twice after filling`);
+  }
+  lang = "en";
+
+  /* Each excluded state: the note + its own official URL, and NO
+     screener question UI of any kind. */
+  for (const code of ["AK", "HI", "DC"]) {
+    stateCode = code; lang = "en"; scr = null; homeCalls = 0; view.innerHTML = "";
+    F.renderScreen();
+    const html = view.innerHTML;
+    const nm = STATES[code].name;
+    assert(homeCalls === 0, `${code}: renderScreen bounced home instead of showing the fallback`);
+    assert(html.includes(fill(STR.en.screenStateNote, nm)), `${code}: fallback note missing or wrong`);
+    assert(!/\{\w+\}/.test(html), `${code}: rendered fallback still contains an unfilled placeholder`);
+    assert(html.split(nm).length - 1 >= 3, `${code}: state name should appear in the heading, twice in the note, and in the button`);
+    assert(html.includes(fill(STR.en.screenStateBtn, nm)), `${code}: fallback button label missing`);
+    assert(html.includes(`href="${WIC_STATE_SITES[code]}"`), `${code}: button does not link to its mapped official URL`);
+    assert(html.includes('target="_blank"') && html.includes('rel="noopener"'), `${code}: button is not a safe new-tab link`);
+    assert(!html.includes("data-cat") && !html.includes("data-band") && !html.includes("verdict") &&
+           !html.includes(STR.en.sq1) && !html.includes('id="sq1-next"'),
+      `${code}: fallback renders screener question UI — it must show no questions and no verdict`);
+  }
+  /* Spanish: Hawaii renders the note and button from the ES table. */
+  stateCode = "HI"; lang = "es"; scr = null; view.innerHTML = "";
+  F.renderScreen();
+  assert(view.innerHTML.includes(fill(STR.es.screenStateNote, "Hawaii")), "HI (ES): fallback note missing or untranslated");
+  assert(!/\{\w+\}/.test(view.innerHTML), "HI (ES): rendered fallback still contains an unfilled placeholder");
+  assert(view.innerHTML.includes(fill(STR.es.screenStateBtn, "Hawaii")), "HI (ES): fallback button missing or untranslated");
+  lang = "en";
+  /* A covered state still gets the real screener, untouched. */
+  stateCode = "IL"; scr = null; homeCalls = 0; view.innerHTML = "";
+  F.renderScreen();
+  assert(homeCalls === 0, "IL: renderScreen bounced home");
+  assert(view.innerHTML.includes(STR.en.sq1) && view.innerHTML.includes("data-cat"),
+    "IL: the real screener's first question no longer renders");
+  assert(!view.innerHTML.includes(fill(STR.en.screenStateNote, "Illinois")),
+    "IL: a covered state shows the fallback note");
+  return "home shows the screener link for all 51 states; AK/HI/DC get the plain note + a new-tab button to their official .gov WIC site (EN + ES) with no questions, limits, or verdict; IL still gets the real screener; WIC_CLINICS (48) and WIC_STATE_SITES (AK/DC/HI) partition all 51 jurisdictions";
 });
 
 await Promise.all(asyncResults);

@@ -26,6 +26,7 @@ const STR = {
     pickState: "Pick your state",
     findingState: "Finding your state…",
     geoUnavailable: "We couldn't use your location. Pick your state below.",
+    geoDenied: "Location is not available. Please pick your state below.",
     useLocation: "Use my location",
     stateLabel: "State",
     tierShort1: "barcode list",
@@ -51,6 +52,7 @@ const STR = {
     storeWicNote: "Most stores in these chains take WIC, but not all. Check that your store does.",
     storeGeoWorking: "Finding stores near you…",
     storeGeoNone: "We couldn't find a store near you. Pick from the list below.",
+    storeGeoDenied: "Location is not available. Please pick your store from the list below.",
     storeGeoImprecise: "Your location isn't precise enough to find the store. Pick from the list below.",
     storeGeoSuggest: "Looks like you are at:",
     storeGeoDisclosure: "To look for nearby stores, we send your location to OpenStreetMap's community servers. We don't keep it.",
@@ -208,6 +210,8 @@ const STR = {
     screenLink: "New to WIC? See if you can get WIC",
     screenTitle: "See if you can get WIC",
     screenIntro: "Answer a few questions. This is a quick check, not the official answer.",
+    screenStateNote: "WIC money limits in {state} are figured in a different way. This quick check does not cover {state}. The WIC program there can tell you if you can get WIC.",
+    screenStateBtn: "Go to the {state} WIC website",
     sq1: "Who is in your home?",
     sq1a: "Someone is pregnant",
     sq1b: "A baby under age 1",
@@ -240,7 +244,6 @@ const STR = {
     saveBtn: "Save the app",
     saveHowBtn: "Show me how",
     saveClose: "Close",
-    saveLink: "Save to home screen",
     shareBtn: "Share Covered Cart",
     shareSub: "Send it to someone who uses WIC",
     shareText: "Covered Cart helps you check if WIC pays for a food in your state before you check out. It's free and needs no account.",
@@ -358,6 +361,7 @@ const STR = {
     pickState: "Elija su estado",
     findingState: "Buscando su estado…",
     geoUnavailable: "No pudimos usar su ubicación. Elija su estado abajo.",
+    geoDenied: "La ubicación no está disponible. Elija su estado abajo.",
     useLocation: "Usar mi ubicación",
     stateLabel: "Estado",
     tierShort1: "lista de códigos de barras",
@@ -383,6 +387,7 @@ const STR = {
     storeWicNote: "La mayoría de las tiendas de estas cadenas aceptan WIC, pero no todas — confirme que la suya sí.",
     storeGeoWorking: "Buscando tiendas cerca de usted…",
     storeGeoNone: "No pudimos encontrar una tienda cerca de usted. Elija de la lista de abajo.",
+    storeGeoDenied: "La ubicación no está disponible. Elija su tienda de la lista de abajo.",
     storeGeoImprecise: "Su ubicación no es lo bastante precisa para encontrar la tienda. Elija de la lista de abajo.",
     storeGeoSuggest: "Parece que está en:",
     storeGeoDisclosure: "Para buscar tiendas cercanas, enviamos su ubicación a los servidores comunitarios de OpenStreetMap. No la guardamos.",
@@ -540,6 +545,8 @@ const STR = {
     screenLink: "¿Es nuevo en WIC? Vea si puede recibir WIC",
     screenTitle: "Vea si puede recibir WIC",
     screenIntro: "Responda unas preguntas. Esta es una revisión rápida, no la respuesta oficial.",
+    screenStateNote: "Los límites de dinero de WIC en {state} se calculan de otra manera. Esta revisión rápida no cubre a {state}. El programa WIC de allí le puede decir si puede recibir WIC.",
+    screenStateBtn: "Ir al sitio web de WIC de {state}",
     sq1: "¿Quiénes viven en su casa?",
     sq1a: "Alguien está embarazada",
     sq1b: "Un bebé menor de 1 año",
@@ -572,7 +579,6 @@ const STR = {
     saveBtn: "Guardar la aplicación",
     saveHowBtn: "Muéstrame cómo",
     saveClose: "Cerrar",
-    saveLink: "Guardar en la pantalla de inicio",
     shareBtn: "Compartir Covered Cart",
     shareSub: "Envíeselo a alguien que usa WIC",
     shareText: "Covered Cart le ayuda a ver si WIC paga por un alimento en su estado antes de pagar. Es gratis y no necesita una cuenta.",
@@ -1081,7 +1087,7 @@ const aplPacks = {};    // per-state APL packs (loaded on first check)
 
 function t(key, vars) {
   let s = (STR[lang] && STR[lang][key]) || STR.en[key] || key;
-  if (vars) for (const k in vars) s = s.replace("{" + k + "}", vars[k]);
+  if (vars) for (const k in vars) s = s.replaceAll("{" + k + "}", vars[k]);
   return s;
 }
 function esc(s) {
@@ -1095,7 +1101,7 @@ const view = document.getElementById("view");
 /* Semantic versioning (Bill, 2026-12-12): for now only the patch number
    moves — v0.1.13, v0.1.14, … The old sequential "v13"/"v14" labels map
    onto the patch position. */
-const APP_VERSION = "v0.1.87";
+const APP_VERSION = "v0.1.94";
 /* Stage banner: on dev/test a fixed banner across the very top names the
    stage, and the footer version line carries the stage tag. Production
    (STAGE "") renders neither. Text follows the app's language. */
@@ -1139,7 +1145,6 @@ function setChrome() {
   document.getElementById("lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
   document.getElementById("lang-es").setAttribute("aria-pressed", lang === "es" ? "true" : "false");
   document.getElementById("foot-disclaimer").textContent = t("disclaimer");
-  document.getElementById("foot-save").textContent = "📲 " + t("saveLink");
   const aboutLink = document.getElementById("foot-about");
   if (aboutLink) aboutLink.textContent = t("aboutLink");
   const helpLink = document.getElementById("foot-help");
@@ -1160,10 +1165,6 @@ function setChrome() {
 }
 document.getElementById("lang-en").addEventListener("click", () => { lang = "en"; prefs.lang = lang; savePrefs(); setChrome(); route(); });
 document.getElementById("lang-es").addEventListener("click", () => { lang = "es"; prefs.lang = lang; savePrefs(); setChrome(); route(); });
-document.getElementById("foot-save").addEventListener("click", () => {
-  if ((location.hash || "") === "#/save") route();
-  else location.hash = "#/save";
-});
 
 /* ------------------------------------------------------------- data */
 async function loadBrowse(code) {
@@ -1253,6 +1254,10 @@ function route() {
   view.classList.toggle("layout-wide", wideLayout);
   document.getElementById("foot").classList.toggle("layout-wide", wideLayout);
   if (parts[0] !== "screen") scr = null; // leaving the screener starts it fresh next time
+  /* v0.1.88: the standalone save view is retired — its instructions
+     now live in About and Help, so old #/save bookmarks land on About
+     (which, like Help, works with or without a state selected). */
+  if (parts[0] === "save") { location.hash = "#/about"; return renderAbout(); }
   if (!stateCode && parts[0] !== "state" && parts[0] !== "about" && parts[0] !== "help") return renderState(true);
   if (parts.length === 0) return renderHome();
   if (parts[0] === "state") return renderState(false);
@@ -1265,7 +1270,6 @@ function route() {
   if (parts[0] === "screen") return renderScreen();
   if (parts[0] === "register") return renderRegister();
   if (parts[0] === "declined") return renderDeclined(parts[1] === "show");
-  if (parts[0] === "save") return renderSave();
   /* v0.1.77 (G15): About works with or without a state selected. */
   if (parts[0] === "about") return renderAbout();
   /* v0.1.85: Help is About's sibling — same state-free treatment. */
@@ -1317,7 +1321,7 @@ function renderHome() {
     ${"" /* No list row at all when the list is empty (Bill, 2026-12-14): the row only exists — at the top — when there is a list. */}
     <a class="slim-row hm-helpers" href="#/helpers"><span class="icon" aria-hidden="true">${CALC_GLYPH}</span><span>${esc(t("helpersTitle"))}<span class="sub">${esc(t("helpersLinkSub"))}</span></span><span class="chev" aria-hidden="true">›</span></a>
     <a class="slim-row hm-register" href="#/register"><span class="icon" aria-hidden="true">🧾</span><span>${esc(t("registerTitle"))}<span class="sub">${esc(t("registerLinkSub"))}</span></span><span class="chev" aria-hidden="true">›</span></a>
-    ${WIC_SCREEN_STATES.includes(stateCode) ? `<p class="screen-link-wrap hm-screen"><a class="link-btn" href="#/screen">${esc(t("screenLink"))}</a></p>` : ""}
+    <p class="screen-link-wrap hm-screen"><a class="link-btn" href="#/screen">${esc(t("screenLink"))}</a></p>
     <button type="button" class="slim-row hm-share" id="share-btn"><span class="icon" aria-hidden="true">📤</span><span>${esc(t("shareBtn"))}<span class="sub">${esc(t("shareSub"))}</span></span></button>
     <div id="share-note" class="small hm-note" role="status" aria-live="polite"></div>
     <div id="save-slot" class="hm-save">${saveCardHtml()}</div>
@@ -1326,6 +1330,39 @@ function renderHome() {
   document.getElementById("share-btn").addEventListener("click", shareApp);
   wireSaveCard();
   focusTitle();
+}
+
+/* ------------------------------------------------- location availability */
+/* When the browser can tell us up front that location is denied — or
+   the device has no geolocation at all — the "Use my location" buttons
+   are never shown, instead of inviting a tap that can only fail
+   (Bill, 2026-12-16). The Permissions API state can misreport on iOS,
+   so "prompt"/"granted" still show the button; a denial learned from
+   an actual request is remembered for the session (geoDeniedKnown)
+   and the buttons disappear from then on. Session-only on purpose:
+   the shopper may fix the permission later, and a fresh visit should
+   offer the button again if the browser no longer reports denied. */
+let geoDeniedKnown = false;
+function geoButtonOk() { return ("geolocation" in navigator) && !geoDeniedKnown; }
+function refreshGeoButtons() {
+  if (geoButtonOk()) return;
+  for (const id of ["geo-btn", "store-geo-btn", "store-geo-disclosure"]) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+}
+async function probeGeoPermission() {
+  if (!("geolocation" in navigator)) { geoDeniedKnown = true; return; }
+  if (!navigator.permissions || !navigator.permissions.query) return;
+  try {
+    const st = await navigator.permissions.query({ name: "geolocation" });
+    const apply = () => {
+      const denied = st.state === "denied";
+      if (denied !== geoDeniedKnown) { geoDeniedKnown = denied; refreshGeoButtons(); }
+    };
+    apply();
+    if (st.addEventListener) st.addEventListener("change", apply);
+  } catch (e) { /* Permissions API without geolocation: leave the buttons as rendered. */ }
 }
 
 /* ------------------------------------------------------------- store select */
@@ -1345,8 +1382,8 @@ function renderStore() {
     <h1>${esc(t("pickStore"))}</h1>
     <p class="muted">${esc(t("storeNote"))}</p>
     <p class="small muted">${esc(t("storeWicNote"))}</p>
-    <button type="button" id="store-geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button>
-    <p class="small muted" style="margin:6px 0 0">${esc(t("storeGeoDisclosure"))}</p>
+    ${geoButtonOk() ? `<button type="button" id="store-geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button>
+    <p id="store-geo-disclosure" class="small muted" style="margin:6px 0 0">${esc(t("storeGeoDisclosure"))}</p>` : ""}
     <div id="store-geo-note" class="small muted" aria-live="polite"></div>
     <div id="store-suggest"></div>
     <div class="state-list">${rows}</div>
@@ -1358,7 +1395,8 @@ function renderStore() {
       savePrefs();
       location.hash = "#/";
     }));
-  document.getElementById("store-geo-btn").addEventListener("click", suggestStoreFromLocation);
+  const sgb = document.getElementById("store-geo-btn");
+  if (sgb) sgb.addEventListener("click", suggestStoreFromLocation);
   focusTitle();
 }
 
@@ -1412,7 +1450,11 @@ async function suggestStoreFromLocation() {
   try {
     pos = await new Promise((res, rej) =>
       navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000, maximumAge: 60000 }));
-  } catch (e) { note.textContent = t("storeGeoNone"); return; }
+  } catch (e) {
+    if (e && e.code === 1) { geoDeniedKnown = true; refreshGeoButtons(); note.textContent = t("storeGeoDenied"); }
+    else note.textContent = t("storeGeoNone");
+    return;
+  }
   const { latitude, longitude, accuracy } = pos.coords;
   if (accuracy && accuracy > 150) { note.textContent = t("storeGeoImprecise"); return; }
   const q = `[out:json][timeout:10];(node["shop"~"supermarket|convenience|grocery"](around:600,${latitude},${longitude});way["shop"~"supermarket|convenience|grocery"](around:600,${latitude},${longitude}););out center tags 30;`;
@@ -1477,7 +1519,7 @@ function renderState(firstRun) {
   view.innerHTML = `
     <h1>${esc(firstRun ? t("pickStateFirst") : t("pickState"))}</h1>
     <div id="geo-note" class="small muted" aria-live="polite"></div>
-    <button type="button" id="geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button>
+    ${geoButtonOk() ? `<button type="button" id="geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button>` : ""}
     <label class="fld"><span>${esc(t("searchStates"))}</span>
       <input type="search" id="state-search" autocomplete="off" placeholder="${esc(t("searchStates"))}"></label>
     <div class="state-list">${rows}</div>
@@ -1497,9 +1539,10 @@ function renderState(firstRun) {
   });
   view.querySelectorAll(".state-row").forEach((r) =>
     r.addEventListener("click", () => pickState(r.getAttribute("data-code"), false)));
-  document.getElementById("geo-btn").addEventListener("click", () => detectState(true));
+  const gb = document.getElementById("geo-btn");
+  if (gb) gb.addEventListener("click", () => detectState(true));
   focusTitle();
-  if (firstRun) detectState(false);
+  if (firstRun && geoButtonOk()) detectState(false);
 }
 
 function pickState(code, wasDetected) {
@@ -1542,7 +1585,10 @@ function detectState(manual) {
       if (box && STATES[box.code]) pickState(box.code, true);
       else if (note) note.textContent = "";
     },
-    () => { if (note) note.textContent = ""; },
+    (err) => {
+      if (err && err.code === 1) { geoDeniedKnown = true; refreshGeoButtons(); }
+      if (note) note.textContent = (manual && err && err.code === 1) ? t("geoDenied") : "";
+    },
     { timeout: 8000, maximumAge: 600000 }
   );
 }
@@ -2783,7 +2829,13 @@ function renderDeclined(showSummary) {
    reviews/clinic-verification-2026-12-14.md).
    DC stays out — its clinic pages verify, but no DC-published income
    figure could be confirmed. AK and HI stay out by rule: they use their
-   own higher poverty guidelines, so this table would be wrong for them. */
+   own higher poverty guidelines, so this table would be wrong for them.
+   Fallback (v0.1.89, Bill 2026-12-16): a state outside the screener no
+   longer loses the home link or bounces off the screener route — the
+   link shows for every state, and renderScreen shows a short note plus
+   a button to that state's official WIC website (WIC_STATE_SITES).
+   The two maps partition all 51 jurisdictions: a state is in exactly
+   one of WIC_CLINICS (screener) or WIC_STATE_SITES (fallback link). */
 const WIC_LIMITS_MONTHLY = { 1: 2461, 2: 3337, 3: 4212, 4: 5088, 5: 5964, 6: 6839, 7: 7715, 8: 8591 };
 const WIC_LIMIT_EXTRA = 876; // per person past 8
 const WIC_CLINICS = {
@@ -2837,6 +2889,16 @@ const WIC_CLINICS = {
   WY: "https://health.wyo.gov/publichealth/wic/wic-clinic-locator/"
 };
 const WIC_SCREEN_STATES = Object.keys(WIC_CLINICS);
+/* States the screener cannot cover (see the header note above) get a
+   link to their own official WIC website instead — NEVER add these to
+   WIC_CLINICS, which would switch the screener (and its wrong-for-them
+   limits) on for them. URLs verified 2026-12-16: each loads and is the
+   state WIC program's own page on a .gov domain. */
+const WIC_STATE_SITES = {
+  AK: "https://health.alaska.gov/en/services/division-of-public-assistance-dpa-services/wic/",
+  DC: "https://dchealth.dc.gov/service/special-supplemental-nutrition-program-women-infants-and-children-wic",
+  HI: "https://health.hawaii.gov/wic/"
+};
 let scr = null;
 function scrReset() {
   scr = { step: 1, cats: { a: false, b: false, c: false, d: false }, adjunct: null, size: null, sizePlus: false };
@@ -2845,8 +2907,25 @@ function wicLimit(size) {
   if (size <= 8) return WIC_LIMITS_MONTHLY[size];
   return WIC_LIMITS_MONTHLY[8] + (size - 8) * WIC_LIMIT_EXTRA;
 }
+/* Screener fallback for the states the quick check cannot cover
+   (v0.1.89, Bill 2026-12-16): no questions, no limits, no verdict —
+   a plain note and one button to the state's own WIC website, which
+   can tell the family if they qualify. */
+function renderScreenStateSite() {
+  const st = STATES[stateCode];
+  view.innerHTML = `<a class="link-btn" href="#/">${esc(t("back"))} ${esc(t("home"))}</a>
+    <h1>${esc(t("screenTitle"))} — ${esc(st.name)}</h1>
+    <p class="big">${esc(t("screenStateNote", { state: st.name }))}</p>
+    <a class="btn btn-primary" href="${esc(WIC_STATE_SITES[stateCode])}" target="_blank" rel="noopener"><span class="icon" aria-hidden="true">🌐</span><span>${esc(t("screenStateBtn", { state: st.name }))}</span></a>`;
+  focusTitle();
+}
 function renderScreen() {
-  if (!WIC_SCREEN_STATES.includes(stateCode)) return renderHome();
+  if (!WIC_SCREEN_STATES.includes(stateCode)) {
+    /* An excluded state with no verified site link keeps the old
+       bounce home rather than rendering a dead button. */
+    if (WIC_STATE_SITES[stateCode]) return renderScreenStateSite();
+    return renderHome();
+  }
   if (!scr) scrReset();
   const st = STATES[stateCode];
   const head = `<a class="link-btn" href="#/">${esc(t("back"))} ${esc(t("home"))}</a>
@@ -3664,7 +3743,10 @@ function showClearAsk() {
    plus the localStorage mirror) when the browser keeps site data —
    private browsing forgets it, and the card may come back. (v0.1.77,
    D2: the old "never nags again" promise overstated what storage can
-   guarantee.) The footer link reopens the same instructions any time. */
+   guarantee.) The long-term instructions live in About and Help
+   (v0.1.88): each carries a permanent save section — the explainer
+   and steps, plus the real install button while the browser offers
+   one — that dismissal never hides. */
 let deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -3673,8 +3755,10 @@ window.addEventListener("beforeinstallprompt", (e) => {
      upgrade the button to the real install button. */
   const btn = document.getElementById("save-action");
   if (btn && !deferredInstallPromptUsed) btn.textContent = "📲 " + t("saveBtn");
-  /* On the instructions view, re-render so the real button appears. */
-  if ((location.hash || "") === "#/save" && !prefs.installed) renderSave();
+  /* On About or Help, re-render so the real button appears in the
+     save section there. */
+  const h = location.hash || "";
+  if ((h === "#/about" || h === "#/help") && !prefs.installed) route();
 });
 let deferredInstallPromptUsed = false;
 window.addEventListener("appinstalled", () => {
@@ -3683,6 +3767,9 @@ window.addEventListener("appinstalled", () => {
   savePrefs();
   const slot = document.getElementById("save-slot");
   if (slot) slot.innerHTML = "";
+  /* About/Help swap their save section to the already-saved note. */
+  const h = location.hash || "";
+  if (h === "#/about" || h === "#/help") route();
 });
 
 function isStandalone() {
@@ -3743,13 +3830,16 @@ async function promptInstall() {
     savePrefs();
     const slot = document.getElementById("save-slot");
     if (slot) slot.innerHTML = "";
-    if ((location.hash || "") === "#/save") renderSave();
   } else {
     const btn = document.getElementById("save-action");
     if (btn) btn.textContent = "📲 " + t("saveHowBtn");
-    const viewBtn = document.getElementById("save-view-btn");
-    if (viewBtn) viewBtn.remove();
   }
+  /* About/Help carry the save section now: re-render either one so it
+     reflects the outcome — the already-saved note after an accept, or
+     the steps without a button after a dismissal (the prompt is spent
+     either way). */
+  const h = location.hash || "";
+  if (h === "#/about" || h === "#/help") route();
 }
 
 /* Share the app (Bill, 2026-12-13): the phone's own share sheet where the
@@ -3803,8 +3893,34 @@ function wireSaveCard() {
   });
 }
 
-/* The footer link lands here — the same instructions, any time, even
-   after the home card was dismissed. */
+/* The save instructions' long-term home (v0.1.88, Bill 2026-12-16):
+   About and Help each carry this section permanently — the explainer
+   and the platform steps the retired #/save view used to show, plus
+   the real install button while the browser offers one. It has no ✕:
+   dismissal belongs to the home card only, and dismissing that card
+   never hides these details. Once the app is installed, the section
+   shrinks to the already-saved note. */
+function saveSectionHtml() {
+  if (isStandalone() || prefs.installed) {
+    return `
+  <div class="card save-card">
+    <h2 class="save-title">📲 ${esc(t("saveTitle"))}</h2>
+    <p style="margin:0">${esc(t("saveAlready"))}</p>
+  </div>`;
+  }
+  return `
+  <div class="card save-card">
+    <h2 class="save-title">📲 ${esc(t("saveTitle"))}</h2>
+    <p>${esc(t("saveBenefit"))}</p>
+    ${deferredInstallPrompt ? `<button type="button" class="btn btn-primary" id="save-action">📲 ${esc(t("saveBtn"))}</button>` : ""}
+    <div class="save-steps">${saveStepsHtml()}</div>
+  </div>`;
+}
+function wireSaveSection() {
+  const action = document.getElementById("save-action");
+  if (action) action.addEventListener("click", promptInstall);
+}
+
 /* About view (v0.1.77, G15 / spec §8): who made it, the not-official and
    register-final-word statements, data provenance, the analytics
    disclosure, and the on-device privacy promises. Works with or without
@@ -3821,8 +3937,10 @@ function renderAbout() {
     <div class="card"><p style="margin:0">${esc(t("aboutData") + dataLine)}</p></div>
     <div class="card"><p style="margin:0">${esc(t("aboutAnalytics"))}</p></div>
     <div class="card"><p style="margin:0">${esc(t("aboutPrivacy"))}</p></div>
+    ${saveSectionHtml()}
     <div class="card"><p style="margin:0">${esc(t("aboutHelpQ"))} <a href="#/help">${esc(t("aboutHelpLink"))}</a></p></div>
     <a class="btn" href="#/">← ${esc(t("back"))} ${esc(t("home"))}</a>`;
+  wireSaveSection();
   focusTitle();
 }
 
@@ -3861,6 +3979,7 @@ function renderHelp() {
     <h2>${esc(t("helpWicTitle"))}</h2>
     <div class="card"><p style="margin:0">${esc(t("helpWic"))}</p></div>
     ${clinicBtn}
+    ${saveSectionHtml()}
     <h2>${esc(t("helpReportTitle"))}</h2>
     <div class="card">
       <p style="margin:0 0 6px">${esc(t("reportIntro"))}</p>
@@ -3874,6 +3993,7 @@ function renderHelp() {
   if (rb) rb.addEventListener("click", async () => {
     location.href = buildReportMailto(await androidVersionFromHints());
   });
+  wireSaveSection();
   focusTitle();
 }
 
@@ -3955,20 +4075,6 @@ function buildReportMailto(androidVersion) {
   ];
   return "mailto:help@coveredcart.com?subject=" + encodeURIComponent(t("reportSubject")) +
     "&body=" + encodeURIComponent(lines.join("\n"));
-}
-
-function renderSave() {
-  const already = isStandalone() || prefs.installed;
-  view.innerHTML = `
-    <a class="link-btn" href="#/">${esc(t("back"))} ${esc(t("home"))}</a>
-    <h1>📲 ${esc(t("saveStepsTitle"))}</h1>
-    ${already ? `<p class="big">${esc(t("saveAlready"))}</p>` : `
-    <p class="big">${esc(t("saveBenefit"))}</p>
-    ${deferredInstallPrompt ? `<button type="button" class="btn btn-primary" id="save-view-btn">📲 ${esc(t("saveBtn"))}</button>` : ""}
-    <div class="save-steps">${saveStepsHtml()}</div>`}`;
-  const b = document.getElementById("save-view-btn");
-  if (b) b.addEventListener("click", promptInstall);
-  focusTitle();
 }
 
 /* Version self-check (Bill, 2026-12-13): the service-worker update path
@@ -4055,6 +4161,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 setChrome();
+probeGeoPermission();
 initData().then(() => Promise.all([loadStates(), loadStores()])).then(() => {
   /* v0.1.75: a saved state code the loaded index no longer knows (a
      future import dropping a state) must not crash every route — reset
