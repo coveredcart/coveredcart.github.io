@@ -1,6 +1,6 @@
 # Covered Cart
 
-**App version:** 0.1.106
+**App version:** 0.1.111
 
 A free shopping helper for WIC families: check whether an item qualifies, and browse the foods that do — before checkout, in the aisle, even with no signal.
 
@@ -21,4 +21,5 @@ Project documentation and tooling live in the CoveredCart/project repo, the proj
 - **Tests are gates, not snapshots.** `tests/gates.mjs` extracts the app's own functions and drives them against the real state packs (22 gates), alongside Playwright smoke and accessibility specs. Node is pinned in `.nvmrc`.
 
 Covered Cart is an independent helper, not an official WIC program product and not affiliated with any state WIC agency.
+
 

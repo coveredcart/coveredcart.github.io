@@ -26,10 +26,6 @@ const STR = {
     items: "items",
     item: "item",
     pickState: "Pick your state",
-    findingState: "Finding your state…",
-    geoUnavailable: "We couldn't use your location. Pick your state below.",
-    geoDenied: "Location is not available. Please pick your state below.",
-    useLocation: "Use my location",
     stateLabel: "State",
     tierShort1: "barcode list",
     tierShort2: "food-list rules",
@@ -52,13 +48,10 @@ const STR = {
     storeBrandNote: "⭐ = a {store} brand",
     storeBrandTag: "{store} brand",
     storeWicNote: "Most stores in these chains take WIC, but not all. Check that your store does.",
-    storeGeoWorking: "Finding stores near you…",
-    storeGeoNone: "We couldn't find a store near you. Pick from the list below.",
-    storeGeoFailed: "We couldn't reach the store lookup. Check your connection, or pick your store from the list below.",
-    storeGeoDenied: "Location is not available. Please pick your store from the list below.",
-    storeGeoImprecise: "Your location isn't precise enough to find the store. Pick from the list below.",
-    storeGeoSuggest: "Looks like you are at:",
-    storeGeoDisclosure: "To look for nearby stores, your phone checks store locations saved in the app. Your location is not sent anywhere, and we don't keep it.",
+    storeSuggestTwo: "Is it one of these two stores?",
+    storeSuggestOne: "Is this the store you're at?",
+    fromLocation: "from your location",
+    storeGeoDisclosure: "When you open the state or store chooser, your phone automatically checks your location on the device to suggest a state or the closest stores. Your state and store choices are kept on this phone until you change them. Your location is not sent anywhere, and we don't keep it.",
     aboutLink: "About",
     aboutTitle: "About Covered Cart",
     aboutMade: "Covered Cart is a free helper made for WIC families. It is NOT part of WIC or any state WIC program, and it is not affiliated with any state WIC agency.",
@@ -254,6 +247,17 @@ const STR = {
     shareSub: "Send it to someone who uses WIC",
     shareText: "Covered Cart helps you check if WIC pays for a food in your state before you check out. It's free and needs no account.",
     shareCopied: "Link copied — paste it in a text or message to share it.",
+    phoneStripLine: "Covered Cart is made for your phone, so you can check foods right in the store.",
+    phoneStripBtn: "Get it on your phone",
+    phoneStripScan: "Point your phone camera at this code:",
+    phoneShareBtn: "Share",
+    phoneSms: "Text message",
+    phoneWhatsApp: "WhatsApp",
+    phoneEmail: "Email",
+    phoneCopy: "Copy link",
+    phoneCopied: "Link copied.",
+    phoneShareText: "Covered Cart — a free helper to check WIC foods in the store:",
+    phoneEmailSubject: "Covered Cart for your phone",
     stageTest: "TEST BUILD",
     stageDev: "DEV BUILD",
     stageTagTest: "TEST BUILD",
@@ -365,10 +369,6 @@ const STR = {
     items: "productos",
     item: "producto",
     pickState: "Elija su estado",
-    findingState: "Buscando su estado…",
-    geoUnavailable: "No pudimos usar su ubicación. Elija su estado abajo.",
-    geoDenied: "La ubicación no está disponible. Elija su estado abajo.",
-    useLocation: "Usar mi ubicación",
     stateLabel: "Estado",
     tierShort1: "lista de códigos de barras",
     tierShort2: "reglas de la lista de alimentos",
@@ -391,13 +391,10 @@ const STR = {
     storeBrandNote: "⭐ = marca de {store}",
     storeBrandTag: "marca de {store}",
     storeWicNote: "La mayoría de las tiendas de estas cadenas aceptan WIC, pero no todas — confirme que la suya sí.",
-    storeGeoWorking: "Buscando tiendas cerca de usted…",
-    storeGeoNone: "No pudimos encontrar una tienda cerca de usted. Elija de la lista de abajo.",
-    storeGeoFailed: "No pudimos contactar el buscador de tiendas. Revisa tu conexión, o elige tu tienda de la lista de abajo.",
-    storeGeoDenied: "La ubicación no está disponible. Elija su tienda de la lista de abajo.",
-    storeGeoImprecise: "Su ubicación no es lo bastante precisa para encontrar la tienda. Elija de la lista de abajo.",
-    storeGeoSuggest: "Parece que está en:",
-    storeGeoDisclosure: "Para buscar tiendas cercanas, su teléfono revisa las ubicaciones de tiendas guardadas en la aplicación. Su ubicación no se envía a ningún lado, y no la guardamos.",
+    storeSuggestTwo: "¿Es una de estas dos tiendas?",
+    storeSuggestOne: "¿Es esta la tienda donde se encuentra?",
+    fromLocation: "según su ubicación",
+    storeGeoDisclosure: "Cuando abre el selector de estado o de tienda, su teléfono revisa automáticamente su ubicación en el dispositivo para sugerir un estado o las tiendas más cercanas. Su estado y su tienda se guardan en este teléfono hasta que los cambie. Su ubicación no se envía a ningún lado, y no la guardamos.",
     aboutLink: "Acerca de",
     aboutTitle: "Acerca de Covered Cart",
     aboutMade: "Covered Cart es una ayuda gratuita hecha para las familias de WIC. NO es parte de WIC ni de ningún programa estatal de WIC, y no está afiliado a ninguna agencia estatal de WIC.",
@@ -593,6 +590,17 @@ const STR = {
     shareSub: "Envíeselo a alguien que usa WIC",
     shareText: "Covered Cart le ayuda a ver si WIC paga por un alimento en su estado antes de pagar. Es gratis y no necesita una cuenta.",
     shareCopied: "Enlace copiado — péguelo en un texto o mensaje para compartirlo.",
+    phoneStripLine: "Covered Cart está hecho para su teléfono, para que pueda revisar los alimentos en la tienda.",
+    phoneStripBtn: "Llévelo en su teléfono",
+    phoneStripScan: "Apunte la cámara de su teléfono a este código:",
+    phoneShareBtn: "Compartir",
+    phoneSms: "Mensaje de texto",
+    phoneWhatsApp: "WhatsApp",
+    phoneEmail: "Correo",
+    phoneCopy: "Copiar el enlace",
+    phoneCopied: "Enlace copiado.",
+    phoneShareText: "Covered Cart — una ayuda gratis para revisar los alimentos de WIC en la tienda:",
+    phoneEmailSubject: "Covered Cart para su teléfono",
     stageTest: "VERSIÓN DE PRUEBA",
     stageDev: "VERSIÓN EN DESARROLLO",
     stageTagTest: "VERSIÓN DE PRUEBA",
@@ -860,9 +868,10 @@ function warmStatePacks(code) {
    + data edition per session (toastShown) — a genuinely new save,
    e.g. a new edition's warm-up completing, may pop again.
    (v0.1.105 briefly routed the location outcome notices through
-   this toast too; Bill asked for those right over the "Use my
-   location" button instead — they live in the geo popover below,
-   v0.1.106.) */
+   this toast too, and v0.1.106 moved them to a popover over the
+   location button; v0.1.109 removed the location buttons and the
+   outcome notices altogether — location is attempted automatically
+   and fails silently — so the toast is back to this one job.) */
 const toastShown = new Set();
 let toastTimer = null;
 function showToast(message) {
@@ -893,45 +902,6 @@ function showOfflineToast(code) {
   if (toastShown.has(key)) return;
   toastShown.add(key);
   showToast("✓ " + t("offlineSaved", { state: st.name }));
-}
-
-/* Location outcome popover (Bill, 2026-12-17, v0.1.106): the two
-   location flows report their outcomes — location not available,
-   no store near, lookup failed, fix too imprecise — in a small
-   bubble anchored right over the "Use my location" button that
-   started the flow, not in the bottom toast (v0.1.105) and not
-   only as inline text under the button (before that). Each button
-   renders inside a .geo-anchor wrapper; the popover is absolutely
-   positioned above the wrapper, so it overlays the page and never
-   pushes the layout around. role="status" announces it politely;
-   it never steals focus; it auto-hides after ~6 seconds and has a
-   close button. Tapping the button again dismisses it (each flow
-   hides it on entry, before its outcome lands), and navigating
-   away dismisses it (it lives inside the view, which every route
-   re-renders). The known-denied path removes the button itself
-   (refreshGeoButtons) but leaves the anchor, so a denial popover
-   still appears where the button was. Callers pass the anchor id
-   of the button that started their flow and the already-localized
-   message text. The transient "finding…" progress lines are not
-   outcomes and stay inline. */
-let geoPopTimer = null;
-function showGeoPopover(anchorId, message) {
-  const anchor = document.getElementById(anchorId);
-  hideGeoPopover();
-  if (!anchor) return;
-  const el = document.createElement("div");
-  el.className = "geo-popover";
-  el.setAttribute("role", "status");
-  el.setAttribute("aria-live", "polite");
-  el.innerHTML = `<span class="grow">${esc(message)}</span>
-    <button type="button" class="toast-close" id="geo-pop-close" aria-label="${esc(t("saveClose"))}">✕</button>`;
-  anchor.appendChild(el);
-  document.getElementById("geo-pop-close").addEventListener("click", hideGeoPopover);
-  geoPopTimer = setTimeout(hideGeoPopover, 6000);
-}
-function hideGeoPopover() {
-  document.querySelectorAll(".geo-popover").forEach((el) => el.remove());
-  if (geoPopTimer) { clearTimeout(geoPopTimer); geoPopTimer = null; }
 }
 
 async function loadStates() {
@@ -1168,7 +1138,7 @@ const view = document.getElementById("view");
 /* Semantic versioning (Bill, 2026-12-12): for now only the patch number
    moves — v0.1.13, v0.1.14, … The old sequential "v13"/"v14" labels map
    onto the patch position. */
-const APP_VERSION = "v0.1.106";
+const APP_VERSION = "v0.1.111";
 /* Stage banner: on dev/test a fixed banner across the very top names the
    stage and carries the app version (Bill, 2026-12-17 — so the build on
    screen is identifiable at a glance). Production (STAGE "") renders no
@@ -1188,6 +1158,109 @@ function renderStageBanner() {
   }
   b.dataset.stage = STAGE;
   b.textContent = t(STAGE === "test" ? "stageTest" : "stageDev") + " — " + APP_VERSION;
+}
+/* Desktop share strip (Bill, 2026-12-18): a wide-screen visitor is most
+   likely on a desktop or laptop, where the app works but is not where
+   it belongs — it is made for a phone, in the store. A slim strip
+   under the header (below the stage banner when there is one) says so
+   and offers a "Get it on your phone" panel for sending the app's
+   address to the visitor's own phone: a QR code plus share links
+   (the phone's share sheet where offered, text message, WhatsApp,
+   email, copy link). styles.css shows the strip only at the wide
+   breakpoint (900px — the same one the wide layout uses); the element
+   is built on every screen and simply never displays on a phone.
+   The QR code is drawn on the device by the vendored qrcode.js
+   (kazuhikoarase qrcode-generator, MIT) — no image service and no
+   network call, so it renders offline like everything else. The
+   address shared here is ALWAYS the production site (SHARE_URL,
+   coveredcart.com), never the stage on screen — Bill overruled the
+   original this-stage design the same day (2026-12-18): a shared
+   link should land on the top-level production site no matter which
+   stage the visitor happens to be looking at, exactly like shareApp
+   on the home screen. There is NO dismiss/close (Bill, 2026-12-18):
+   once dismissed there would be no way to bring the strip back, and
+   there is no reason to dismiss it — it always shows at wide widths.
+   The "Get it on your phone" toggle only expands/collapses the share
+   panel; that stays. */
+let phoneStripOpen = false;
+function phoneQrSvg(url) {
+  if (typeof qrcode !== "function") return "";
+  try {
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+  } catch (e) { return ""; }
+}
+function renderPhoneStrip() {
+  let s = document.getElementById("phone-strip");
+  if (!s) {
+    s = document.createElement("div");
+    s.id = "phone-strip";
+    const head = document.querySelector(".sticky-head");
+    if (head && head.nextSibling) document.body.insertBefore(s, head.nextSibling);
+    else if (head) document.body.appendChild(s);
+    else document.body.prepend(s);
+  }
+  const url = SHARE_URL;
+  const msg = t("phoneShareText") + " " + url;
+  const shareBtn = typeof navigator !== "undefined" && typeof navigator.share === "function"
+    ? `<button type="button" class="phone-act" id="phone-share">${esc(t("phoneShareBtn"))}</button>` : "";
+  s.innerHTML = `
+  <div class="wrap phone-strip-in">
+    <div class="phone-strip-row">
+      <p class="phone-strip-line">📱 ${esc(t("phoneStripLine"))}</p>
+      <button type="button" class="phone-act" id="phone-strip-toggle" aria-expanded="${phoneStripOpen ? "true" : "false"}" aria-controls="phone-panel">${esc(t("phoneStripBtn"))}</button>
+    </div>
+    <div class="phone-panel" id="phone-panel"${phoneStripOpen ? "" : " hidden"}>
+      <div class="phone-panel-qr">
+        <p class="phone-panel-label">${esc(t("phoneStripScan"))}</p>
+        <div class="phone-qr">${phoneQrSvg(url)}</div>
+        <p class="phone-url small">${esc(url)}</p>
+      </div>
+      <div class="phone-panel-links">
+        ${shareBtn}
+        <a class="phone-act" href="sms:?&body=${encodeURIComponent(msg)}">${esc(t("phoneSms"))}</a>
+        <a class="phone-act" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${esc(t("phoneWhatsApp"))}</a>
+        <a class="phone-act" href="mailto:?subject=${encodeURIComponent(t("phoneEmailSubject"))}&body=${encodeURIComponent(t("phoneShareText") + "\n" + url)}">${esc(t("phoneEmail"))}</a>
+        <button type="button" class="phone-act" id="phone-copy">${esc(t("phoneCopy"))}</button>
+        <p class="small phone-copy-note" id="phone-copy-note" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById("phone-strip-toggle").addEventListener("click", () => {
+    phoneStripOpen = !phoneStripOpen;
+    renderPhoneStrip();
+  });
+  const shareEl = document.getElementById("phone-share");
+  if (shareEl) shareEl.addEventListener("click", async () => {
+    try { await navigator.share({ title: "Covered Cart", text: t("phoneShareText"), url }); }
+    catch (e) { /* the user closed the share sheet — nothing to do */ }
+  });
+  const copyEl = document.getElementById("phone-copy");
+  if (copyEl) copyEl.addEventListener("click", () => copyPhoneLink());
+}
+async function copyPhoneLink() {
+  const note = document.getElementById("phone-copy-note");
+  const url = SHARE_URL;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (note) note.textContent = t("phoneCopied");
+    return;
+  } catch (e) { /* fall through to the legacy path */ }
+  const inp = document.createElement("input");
+  inp.value = url;
+  inp.setAttribute("readonly", "");
+  inp.style.position = "absolute";
+  inp.style.left = "-9999px";
+  document.body.appendChild(inp);
+  inp.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { /* no copy path at all */ }
+  inp.remove();
+  /* If every copy path failed, the note shows the address itself as
+     plain selectable text (it is also printed under the QR code). */
+  if (note) note.textContent = ok ? t("phoneCopied") : url;
 }
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -1222,6 +1295,7 @@ window.addEventListener("resize", syncFootSpace);
 function setChrome() {
   document.documentElement.lang = lang;
   renderStageBanner();
+  renderPhoneStrip();
   document.getElementById("lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
   document.getElementById("lang-es").setAttribute("aria-pressed", lang === "es" ? "true" : "false");
   document.getElementById("foot-disclaimer").textContent = t("disclaimer");
@@ -1327,10 +1401,20 @@ function groupIcon(name) {
    set by setChrome) shown in full on EVERY view — Bill, 2026-12-16,
    superseding the 2026-12-14 home-only full footer. Nothing per-view
    shows or hides any part of it. */
+/* Chooser-entry tracking (v0.1.111, Bill, 2026-12-18): a fresh
+   location attempt fires on every ENTRY to the state or store
+   chooser — and only on entry. route() clears each flag whenever
+   the shopper is somewhere else, so leaving and coming back counts
+   as a new entry, while a re-render that stays on the same chooser
+   (no route change away) does not fire a second attempt. */
+let stateChooserOpen = false;
+let storeChooserOpen = false;
 function route() {
   stopScan();
   const hash = location.hash.replace(/^#/, "") || "/";
   const parts = hash.split("/").filter(Boolean);
+  if (parts[0] !== "state") stateChooserOpen = false;
+  if (parts[0] !== "store") storeChooserOpen = false;
   /* Wide-screen layout (v0.1.44): home, browse and search use the full
      desktop width; every other view keeps a centered reading column.
      The class only has an effect at 900px and up (see styles.css) —
@@ -1387,6 +1471,14 @@ function renderHome() {
       <a class="where-half" href="#/state" aria-label="${esc(t("yourState"))}: ${esc(st.name)}. ${esc(t("change"))}">
         <span class="small muted">${esc(t("stateLabel"))}</span>
         <strong>${esc(stateBarName())}</strong>
+        ${"" /* v0.1.110 (Bill, 2026-12-18): when the state on show came
+             from automatic detection, a small muted "from your location"
+             sits beside the state name — the automatic flows are silent,
+             and without it nothing on screen says location was used at
+             all. It rides the same one-render lifecycle as the banner
+             above (detectedOnce is cleared below); a state the shopper
+             picks by hand never carries it. */}
+        ${detectedOnce ? `<span class="small muted">${esc(t("fromLocation"))}</span>` : ""}
       </a>
       <a class="where-half" href="#/store" aria-label="${esc(t("yourStore"))}: ${esc(currentStore() ? currentStore().name : t("anyStore"))}. ${esc(t("change"))}">
         <span class="small muted">${esc(t("storeLabel"))}</span>
@@ -1417,39 +1509,6 @@ function renderHome() {
   focusTitle();
 }
 
-/* ------------------------------------------------- location availability */
-/* When the browser can tell us up front that location is denied — or
-   the device has no geolocation at all — the "Use my location" buttons
-   are never shown, instead of inviting a tap that can only fail
-   (Bill, 2026-12-16). The Permissions API state can misreport on iOS,
-   so "prompt"/"granted" still show the button; a denial learned from
-   an actual request is remembered for the session (geoDeniedKnown)
-   and the buttons disappear from then on. Session-only on purpose:
-   the shopper may fix the permission later, and a fresh visit should
-   offer the button again if the browser no longer reports denied. */
-let geoDeniedKnown = false;
-function geoButtonOk() { return ("geolocation" in navigator) && !geoDeniedKnown; }
-function refreshGeoButtons() {
-  if (geoButtonOk()) return;
-  for (const id of ["geo-btn", "store-geo-btn", "store-geo-disclosure"]) {
-    const el = document.getElementById(id);
-    if (el) el.remove();
-  }
-}
-async function probeGeoPermission() {
-  if (!("geolocation" in navigator)) { geoDeniedKnown = true; return; }
-  if (!navigator.permissions || !navigator.permissions.query) return;
-  try {
-    const st = await navigator.permissions.query({ name: "geolocation" });
-    const apply = () => {
-      const denied = st.state === "denied";
-      if (denied !== geoDeniedKnown) { geoDeniedKnown = denied; refreshGeoButtons(); }
-    };
-    apply();
-    if (st.addEventListener) st.addEventListener("change", apply);
-  } catch (e) { /* Permissions API without geolocation: leave the buttons as rendered. */ }
-}
-
 /* ------------------------------------------------------------- store select */
 function renderStore() {
   const rows = [`<button type="button" class="state-row" data-store="">
@@ -1467,9 +1526,7 @@ function renderStore() {
     <h1>${esc(t("pickStore"))}</h1>
     <p class="muted">${esc(t("storeNote"))}</p>
     <p class="small muted">${esc(t("storeWicNote"))}</p>
-    ${geoButtonOk() ? `<span class="geo-anchor" id="store-geo-btn-anchor"><button type="button" id="store-geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button></span>
-    <p id="store-geo-disclosure" class="small muted" style="margin:6px 0 0">${esc(t("storeGeoDisclosure"))}</p>` : ""}
-    <div id="store-geo-note" class="small muted" aria-live="polite"></div>
+    <p id="store-geo-disclosure" class="small muted" style="margin:6px 0 0">${esc(t("storeGeoDisclosure"))}</p>
     <div id="store-suggest"></div>
     <div class="state-list">${rows}</div>
     <a class="btn" href="#/">← ${esc(t("back"))}</a>`;
@@ -1480,9 +1537,16 @@ function renderStore() {
       savePrefs();
       location.hash = "#/";
     }));
-  const sgb = document.getElementById("store-geo-btn");
-  if (sgb) sgb.addEventListener("click", suggestStoreFromLocation);
   focusTitle();
+  /* Automatic store suggestion (Bill, 2026-12-18; fresh on every
+     entry, v0.1.111): no button — on ENTRY to this chooser the app
+     simply tries the location on its own, whether or not a store
+     choice is already saved. Success fills the suggestion box above
+     the picker; the saved store stays selected unless the shopper
+     taps a suggestion or another store. Any failure shows nothing
+     at all, and the picker below is just there, unchanged. A
+     re-render that never left this step does not fire again. */
+  if (!storeChooserOpen) { storeChooserOpen = true; suggestStoreFromLocation(); }
 }
 
 /* Store names as map data spells them -> our store list. */
@@ -1516,102 +1580,121 @@ function distLabel(m) {
   return (ft / 5280).toFixed(1) + " mi";
 }
 
-/* Location suggestion (Bill, 2026-12-12; on-device since 2026-12-17):
-   suggest the store from the phone's position against the store
-   locations bundled in the state's data pack — OpenStreetMap data
-   collected ahead of time by the data pipeline, matched entirely on
-   the phone. The shopper always confirms — the store is never set
-   silently. The coordinates are never sent anywhere and never
-   stored — only the store the shopper confirms is kept. Disclosed
-   beside the button (storeGeoDisclosure). State detection likewise
-   stays fully on-device (STATE_BOXES). The live Overpass lookup this
-   replaced was retired 2026-12-17: from a phone on a carrier network
-   every public Overpass server could time out at once. Outcomes
-   (denied / none / failed / imprecise) pop in the geo popover over
-   the store button (showGeoPopover, v0.1.106); only the "finding…"
-   progress line stays in the inline note. */
+/* Automatic location suggestion (Bill, 2026-12-12; on-device since
+   2026-12-17; automatic since 2026-12-18; fresh on every chooser
+   entry since v0.1.111): there is no "Use my location" button
+   anymore (Bill, 2026-12-18) — when the shopper enters the store
+   step, the app simply tries the location on its own, whether or
+   not a store is already saved. The match runs against the store locations
+   bundled in the state's data pack — OpenStreetMap data collected
+   ahead of time by the data pipeline, matched entirely on the
+   phone. On success the two closest stores appear above the picker
+   under a question ("Is it one of these two stores?") — never a
+   claim that the shopper IS at a store — and the shopper always
+   confirms; the store is never set silently, and ignoring the
+   suggestion leaves the ordinary picker exactly as it is. On ANY
+   failure — denied, unavailable, no fix in the window, a fix too
+   imprecise to trust, the pack not loading, no applicable store in
+   the pack — nothing is shown and no message appears; the picker
+   is simply there. The coordinates are never sent anywhere and
+   never stored — only the store the shopper confirms is kept, and
+   the disclosure above the picker (storeGeoDisclosure) says so.
+   State detection likewise stays fully on-device (STATE_BOXES).
+   The live Overpass lookup this replaced was retired 2026-12-17:
+   from a phone on a carrier network every public Overpass server
+   could time out at once. */
+let suggestInFlight = false;
 async function suggestStoreFromLocation() {
-  const note = document.getElementById("store-geo-note");
-  const box = document.getElementById("store-suggest");
-  hideGeoPopover();
-  if (!navigator.geolocation) { showGeoPopover("store-geo-btn-anchor", t("storeGeoNone")); return; }
-  note.textContent = t("storeGeoWorking");
-  box.innerHTML = "";
-  /* Best-fix collection (Bill, 2026-12-17): a single coarse fix was
-     not enough in a store parking lot — watch high-accuracy fixes
-     for up to ~8 seconds, keep the most precise one, and stop early
-     once a fix is good to 50 m. Precise Location does not have to be
-     on for this to help: whatever fixes arrive are compared, and the
-     accuracy gate below is generous. */
-  let pos = null;
-  let denied = false;
-  await new Promise((done) => {
-    let watchId = null;
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      if (watchId != null) navigator.geolocation.clearWatch(watchId);
-      done();
-    };
-    const timer = setTimeout(finish, 8000);
-    try {
-      watchId = navigator.geolocation.watchPosition(
-        (p) => {
-          if (!pos || (p.coords.accuracy || Infinity) < (pos.coords.accuracy || Infinity)) pos = p;
-          if (p.coords.accuracy && p.coords.accuracy <= 50) finish();
-        },
-        (e) => {
-          if (e && e.code === 1 && !pos) { denied = true; finish(); }
-          /* Other errors are transient during a watch — a later fix
-             may still arrive before the collection window closes. */
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
-    } catch (e) { finish(); }
-  });
-  if (denied) { geoDeniedKnown = true; refreshGeoButtons(); note.textContent = ""; showGeoPopover("store-geo-btn-anchor", t("storeGeoDenied")); return; }
-  if (!pos) { note.textContent = ""; showGeoPopover("store-geo-btn-anchor", t("storeGeoNone")); return; }
-  const { latitude, longitude, accuracy } = pos.coords;
-  if (accuracy && accuracy > 1000) { note.textContent = ""; showGeoPopover("store-geo-btn-anchor", t("storeGeoImprecise")); return; }
-  /* Bundled locations (Bill, 2026-12-17): load the selected state's
-     store-location pack through the same data path as every other
-     pack and match on-device — points within 1500 m, nearest per
-     chain. If the pack cannot be loaded at all, that is a lookup
-     failure (storeGeoFailed), not "no store near you"; a pack that
-     loads with nothing in range keeps storeGeoNone. */
-  let geoPack;
+  if (suggestInFlight) return;
+  if (!navigator.geolocation) return;
+  if (!document.getElementById("store-suggest")) return;
+  suggestInFlight = true;
   try {
-    geoPack = await loadGeoPack(stateCode);
-  } catch (e) {
-    note.textContent = "";
-    showGeoPopover("store-geo-btn-anchor", t("storeGeoFailed"));
-    return;
+    /* Best-fix collection (Bill, 2026-12-17): a single coarse fix was
+       not enough in a store parking lot — watch high-accuracy fixes
+       for up to ~8 seconds, keep the most precise one, and stop early
+       once a fix is good to 50 m. Precise Location does not have to be
+       on for this to help: whatever fixes arrive are compared, and the
+       accuracy gate below is generous. */
+    let pos = null;
+    await new Promise((done) => {
+      let watchId = null;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        done();
+      };
+      const timer = setTimeout(finish, 8000);
+      try {
+        watchId = navigator.geolocation.watchPosition(
+          (p) => {
+            if (!pos || (p.coords.accuracy || Infinity) < (pos.coords.accuracy || Infinity)) pos = p;
+            if (p.coords.accuracy && p.coords.accuracy <= 50) finish();
+          },
+          () => { /* Errors during a watch are not final — a later fix
+                     may still arrive before the window closes; a
+                     denial simply means no fix ever does, and the
+                     flow ends silently either way. */ },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+      } catch (e) { finish(); }
+    });
+    if (!pos) return;
+    const { latitude, longitude, accuracy } = pos.coords;
+    /* The accuracy gate stays (Bill, 2026-12-17): a fix coarser than
+       1000 m is not trusted to name the closest stores — but where
+       the old button flow showed an "imprecise" message, the
+       automatic flow simply shows nothing. */
+    if (accuracy && accuracy > 1000) return;
+    /* Bundled locations (Bill, 2026-12-17): load the selected state's
+       store-location pack through the same data path as every other
+       pack and match on-device, nearest location per chain. Two
+       closest stores (Bill, 2026-12-18): there is NO distance cap —
+       the suggestions are simply the two nearest applicable stores,
+       wherever the shopper is, with truthful distance labels even
+       at long range. A pack that cannot be loaded at all, or one
+       holding no applicable store, ends the flow silently, like
+       every other failure. Suggestions stay confirm-only. */
+    let geoPack;
+    try {
+      geoPack = await loadGeoPack(stateCode);
+    } catch (e) { return; }
+    const found = [];
+    for (const pt of geoPack.points) {
+      found.push({ id: pt[0], dist: distMeters(latitude, longitude, pt[1], pt[2]) });
+    }
+    const byChain = new Map();
+    for (const f of found) if (!byChain.has(f.id) || f.dist < byChain.get(f.id).dist) byChain.set(f.id, f);
+    const matches = [...byChain.values()]
+      .filter((f) => storeAppliesTo(STORES.find((x) => x.id === f.id), stateCode))
+      .sort((a, b) => a.dist - b.dist).slice(0, 2);
+    if (!matches.length) return;
+    /* The view may have been re-rendered while the fix was being
+       collected — write into the suggestion box on screen now, or
+       not at all. */
+    const box = document.getElementById("store-suggest");
+    if (!box) return;
+    box.innerHTML = `<h2>${esc(t(matches.length === 1 ? "storeSuggestOne" : "storeSuggestTwo"))}</h2>` +
+    /* v0.1.110 (Bill, 2026-12-18): the same "from your location"
+       attribution under the question, so the shopper can see why
+       these stores appeared. */
+    `<p class="small muted">${esc(t("fromLocation"))}</p>` + matches.map((m) => {
+      const s = STORES.find((x) => x.id === m.id);
+      return `<button type="button" class="btn btn-primary" data-suggest="${esc(m.id)}">
+        <span class="icon" aria-hidden="true">📍</span><span>${esc(s ? s.name : m.id)}<span class="sub">${esc(distLabel(m.dist))} ${esc(t("away"))}</span></span></button>`;
+    }).join("");
+    box.querySelectorAll("[data-suggest]").forEach((b) =>
+      b.addEventListener("click", () => {
+        storeId = b.getAttribute("data-suggest");
+        prefs.store = storeId;
+        savePrefs();
+        location.hash = "#/";
+      }));
+  } finally {
+    suggestInFlight = false;
   }
-  const found = [];
-  for (const pt of geoPack.points) {
-    const dist = distMeters(latitude, longitude, pt[1], pt[2]);
-    if (dist <= 1500) found.push({ id: pt[0], dist });
-  }
-  const byChain = new Map();
-  for (const f of found) if (!byChain.has(f.id) || f.dist < byChain.get(f.id).dist) byChain.set(f.id, f);
-  const matches = [...byChain.values()]
-    .filter((f) => storeAppliesTo(STORES.find((x) => x.id === f.id), stateCode))
-    .sort((a, b) => a.dist - b.dist).slice(0, 3);
-  if (!matches.length) { note.textContent = ""; showGeoPopover("store-geo-btn-anchor", t("storeGeoNone")); return; }
-  note.textContent = "";
-  box.innerHTML = `<h2>${esc(t("storeGeoSuggest"))}</h2>` + matches.map((m) => {
-    const s = STORES.find((x) => x.id === m.id);
-    return `<button type="button" class="btn btn-primary" data-suggest="${esc(m.id)}">
-      <span class="icon" aria-hidden="true">📍</span><span>${esc(s ? s.name : m.id)}<span class="sub">${esc(distLabel(m.dist))} ${esc(t("away"))}</span></span></button>`;
-  }).join("");
-  box.querySelectorAll("[data-suggest]").forEach((b) =>
-    b.addEventListener("click", () => {
-      storeId = b.getAttribute("data-suggest");
-      prefs.store = storeId;
-      savePrefs();
-      location.hash = "#/";
-    }));
 }
 
 /* ------------------------------------------------------------- state select */
@@ -1628,10 +1711,10 @@ function renderState(firstRun) {
   }).join("");
   view.innerHTML = `
     <h1>${esc(firstRun ? t("pickStateFirst") : t("pickState"))}</h1>
-    <div id="geo-note" class="small muted" aria-live="polite"></div>
-    ${geoButtonOk() ? `<span class="geo-anchor" id="geo-btn-anchor"><button type="button" id="geo-btn" class="btn">📍 ${esc(t("useLocation"))}</button></span>` : ""}
     <label class="fld"><span>${esc(t("searchStates"))}</span>
       <input type="search" id="state-search" autocomplete="off" placeholder="${esc(t("searchStates"))}"></label>
+    <p class="small muted">${esc(t("storeGeoDisclosure"))}</p>
+    <div id="state-suggest"></div>
     <div class="state-list">${rows}</div>
     <p id="state-none" class="small muted" hidden>${esc(t("noStateMatch"))}</p>
     ${stateCode ? `<a class="btn btn-small" href="#/">${esc(t("back"))} ${esc(t("home"))}</a>` : ""}`;
@@ -1647,12 +1730,20 @@ function renderState(firstRun) {
     });
     none.hidden = visible > 0;
   });
-  view.querySelectorAll(".state-row").forEach((r) =>
+  view.querySelectorAll("[data-code]").forEach((r) =>
     r.addEventListener("click", () => pickState(r.getAttribute("data-code"), false)));
-  const gb = document.getElementById("geo-btn");
-  if (gb) gb.addEventListener("click", () => detectState(true));
   focusTitle();
-  if (firstRun && geoButtonOk()) detectState(false);
+  /* Automatic state detection (Bill, 2026-12-18; fresh on every
+     entry, v0.1.111): no button — on ENTRY to this chooser the app
+     simply tries the location on its own, whether or not a state
+     is already saved. With no state saved, success picks the state
+     (the home banner then offers Change if it is wrong). With a
+     state saved, success NEVER switches it: the detected state is
+     offered as a suggestion pinned above the picker (see
+     detectState), and only a tap on it changes the state. Any
+     failure is silent and the picker is simply there. A re-render
+     that never left this step does not fire again. */
+  if (!stateChooserOpen) { stateChooserOpen = true; detectState(); }
 }
 
 function pickState(code, wasDetected) {
@@ -1673,37 +1764,54 @@ function pickState(code, wasDetected) {
   if ((location.hash || "#/") === "#/") route();
 }
 
-function detectState(manual) {
-  const note = document.getElementById("geo-note");
-  /* v0.1.75: this is the state picker, not the scanner — it gets its own
-     string instead of the camera error (adjudicated fix G9). v0.1.106:
-     the manual-tap outcomes pop in the geo popover over the state
-     button (showGeoPopover); automatic detection stays silent, and
-     the "finding…" progress line stays in the inline note. */
-  hideGeoPopover();
-  if (!("geolocation" in navigator)) { if (manual) showGeoPopover("geo-btn-anchor", t("geoUnavailable")); return; }
-  if (note) note.textContent = t("findingState");
+/* Automatic state detection (Bill, 2026-12-18; fresh on every
+   chooser entry, v0.1.111): attempted on entry to the state step —
+   there is no button and there are no outcome messages. A fix that
+   lands inside a state box: with NO state saved yet, it picks that
+   state; with a state ALREADY saved, it never switches anything —
+   the detected state is pinned above the picker as a suggestion
+   carrying the fromLocation note, and only the shopper's tap on it
+   calls pickState(code, true). A fix in the already-saved state
+   shows no suggestion at all. Denial, unavailability, timeout, or
+   a fix outside every box all end silently with the picker simply
+   there. Coordinates are used here only; never stored or sent. */
+let detectStateInFlight = false;
+function detectState() {
+  if (detectStateInFlight) return;
+  if (!navigator.geolocation) return;
+  detectStateInFlight = true;
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      detectStateInFlight = false;
       const { latitude, longitude } = pos.coords; // used here only; never stored or sent
       /* Nearest box center wins where the rough boxes overlap (state
          borders) — first-match would be arbitrary there. */
-      let box = null, bestDist = Infinity;
+      let sbox = null, bestDist = Infinity;
       for (const b of STATE_BOXES) {
         if (latitude < b.minLat || latitude > b.maxLat || longitude < b.minLng || longitude > b.maxLng) continue;
         const dLat = latitude - (b.minLat + b.maxLat) / 2;
         const dLng = longitude - (b.minLng + b.maxLng) / 2;
         const dist = dLat * dLat + dLng * dLng;
-        if (dist < bestDist) { bestDist = dist; box = b; }
+        if (dist < bestDist) { bestDist = dist; sbox = b; }
       }
-      if (box && STATES[box.code]) pickState(box.code, true);
-      else if (note) note.textContent = "";
+      if (!sbox || !STATES[sbox.code]) return;
+      if (!stateCode) { pickState(sbox.code, true); return; }
+      if (sbox.code === stateCode) return;
+      /* Saved-state case: suggestion only, never a switch. The view
+         may have moved on while the fix was collected — write into
+         the suggestion box on screen now, or not at all. */
+      const sug = document.getElementById("state-suggest");
+      if (!sug) return;
+      const st = STATES[sbox.code];
+      sug.innerHTML = `<div class="state-list"><button type="button" class="state-row state-suggest-row" data-suggest-state="${esc(sbox.code)}">
+      <span class="state-name">${esc(st.name)}</span>
+      <span class="small muted">${esc(t("fromLocation"))}</span>
+      <span class="badge ${st.tier === 1 ? "badge-t1" : "badge-t2"}">${esc(t(st.tier === 1 ? "tierShort1" : "tierShort2"))}</span>
+    </button></div>`;
+      sug.querySelectorAll("[data-suggest-state]").forEach((b) =>
+        b.addEventListener("click", () => pickState(b.getAttribute("data-suggest-state"), true)));
     },
-    (err) => {
-      if (err && err.code === 1) { geoDeniedKnown = true; refreshGeoButtons(); }
-      if (note) note.textContent = "";
-      if (manual && err && err.code === 1) showGeoPopover("geo-btn-anchor", t("geoDenied"));
-    },
+    () => { detectStateInFlight = false; /* any failure is silent — the picker is simply there */ },
     { timeout: 8000, maximumAge: 600000 }
   );
 }
@@ -4307,7 +4415,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 setChrome();
-probeGeoPermission();
 initData().then(() => Promise.all([loadStates(), loadStores()])).then(() => {
   /* v0.1.75: a saved state code the loaded index no longer knows (a
      future import dropping a state) must not crash every route — reset
