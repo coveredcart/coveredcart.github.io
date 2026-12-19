@@ -51,7 +51,6 @@ const STR = {
     storeSuggestTwo: "Is it one of these two stores?",
     storeSuggestOne: "Is this the store you're at?",
     fromLocation: "from your location",
-    storeGeoDisclosure: "When you open the state or store chooser, your phone automatically checks your location on the device to suggest a state or the closest stores. Your state and store choices are kept on this phone until you change them. Your location is not sent anywhere, and we don't keep it.",
     aboutLink: "About",
     aboutTitle: "About Covered Cart",
     aboutMade: "Covered Cart is a free helper made for WIC families. It is NOT part of WIC or any state WIC program, and it is not affiliated with any state WIC agency.",
@@ -394,7 +393,6 @@ const STR = {
     storeSuggestTwo: "¿Es una de estas dos tiendas?",
     storeSuggestOne: "¿Es esta la tienda donde se encuentra?",
     fromLocation: "según su ubicación",
-    storeGeoDisclosure: "Cuando abre el selector de estado o de tienda, su teléfono revisa automáticamente su ubicación en el dispositivo para sugerir un estado o las tiendas más cercanas. Su estado y su tienda se guardan en este teléfono hasta que los cambie. Su ubicación no se envía a ningún lado, y no la guardamos.",
     aboutLink: "Acerca de",
     aboutTitle: "Acerca de Covered Cart",
     aboutMade: "Covered Cart es una ayuda gratuita hecha para las familias de WIC. NO es parte de WIC ni de ningún programa estatal de WIC, y no está afiliado a ninguna agencia estatal de WIC.",
@@ -800,7 +798,11 @@ function validateBrowsePack(p, rel) {
 function validateGeoPack(p, rel) {
   if (!p || !Array.isArray(p.points) ||
       !p.points.every((pt) => Array.isArray(pt) && typeof pt[0] === "string" &&
-        typeof pt[1] === "number" && typeof pt[2] === "number")) {
+        typeof pt[1] === "number" && typeof pt[2] === "number" &&
+        /* v0.1.113: an optional 4th element — the store's display
+           street address, present only where OpenStreetMap carries
+           one (sparse). When present it must be a string. */
+        (pt.length === 3 || (pt.length === 4 && typeof pt[3] === "string")))) {
     throw new Error("store-locations pack shape: " + rel);
   }
 }
@@ -1138,7 +1140,7 @@ const view = document.getElementById("view");
 /* Semantic versioning (Bill, 2026-12-12): for now only the patch number
    moves — v0.1.13, v0.1.14, … The old sequential "v13"/"v14" labels map
    onto the patch position. */
-const APP_VERSION = "v0.1.111";
+const APP_VERSION = "v0.1.115";
 /* Stage banner: on dev/test a fixed banner across the very top names the
    stage and carries the app version (Bill, 2026-12-17 — so the build on
    screen is identifiable at a glance). Production (STAGE "") renders no
@@ -1329,7 +1331,11 @@ async function loadApl(code) {
    (wic-checker/build-store-locations.py) and published through
    CoveredCart/data like every other pack. Loaded through the same
    fetchPackJson path — data-repo URL with the in-repo copy as
-   fallback — and matched on-device by suggestStoreFromLocation. */
+   fallback — and matched on-device by suggestStoreFromLocation.
+   A point is [chain, lat, lon] plus, where OpenStreetMap carries
+   the store's own addr:* tags, a sparse 4th element with its street
+   address (v0.1.113, Bill, 2026-12-18) — display only, so a shopper
+   can recognize a suggested store; matching never uses it. */
 const geoPacks = {};
 async function loadGeoPack(code) {
   code = code || stateCode;
@@ -1526,7 +1532,6 @@ function renderStore() {
     <h1>${esc(t("pickStore"))}</h1>
     <p class="muted">${esc(t("storeNote"))}</p>
     <p class="small muted">${esc(t("storeWicNote"))}</p>
-    <p id="store-geo-disclosure" class="small muted" style="margin:6px 0 0">${esc(t("storeGeoDisclosure"))}</p>
     <div id="store-suggest"></div>
     <div class="state-list">${rows}</div>
     <a class="btn" href="#/">← ${esc(t("back"))}</a>`;
@@ -1597,8 +1602,7 @@ function distLabel(m) {
    imprecise to trust, the pack not loading, no applicable store in
    the pack — nothing is shown and no message appears; the picker
    is simply there. The coordinates are never sent anywhere and
-   never stored — only the store the shopper confirms is kept, and
-   the disclosure above the picker (storeGeoDisclosure) says so.
+   never stored — only the store the shopper confirms is kept.
    State detection likewise stays fully on-device (STATE_BOXES).
    The live Overpass lookup this replaced was retired 2026-12-17:
    from a phone on a carrier network every public Overpass server
@@ -1610,16 +1614,21 @@ async function suggestStoreFromLocation() {
   if (!document.getElementById("store-suggest")) return;
   suggestInFlight = true;
   try {
-    /* Best-fix collection (Bill, 2026-12-17): a single coarse fix was
-       not enough in a store parking lot — watch high-accuracy fixes
-       for up to ~8 seconds, keep the most precise one, and stop early
-       once a fix is good to 50 m. Precise Location does not have to be
-       on for this to help: whatever fixes arrive are compared, and the
-       accuracy gate below is generous. */
+    /* Best-fix collection (Bill, 2026-12-18): take two or three
+       fixes within a two-to-three second window and use the most
+       accurate one — the lookup felt slow at the old length, so the
+       window is now 3 seconds and collection also stops once 3
+       fixes have arrived, or early once a fix is good to 50 m.
+       (The 8 second window was the 2026-12-17 parking-lot design,
+       superseded on time; a single coarse fix is still not trusted
+       alone, so whatever fixes arrive are compared, and the
+       accuracy gate below stays.) Precise Location does not have
+       to be on for this to help. */
     let pos = null;
     await new Promise((done) => {
       let watchId = null;
       let finished = false;
+      let fixCount = 0;
       const finish = () => {
         if (finished) return;
         finished = true;
@@ -1627,18 +1636,19 @@ async function suggestStoreFromLocation() {
         if (watchId != null) navigator.geolocation.clearWatch(watchId);
         done();
       };
-      const timer = setTimeout(finish, 8000);
+      const timer = setTimeout(finish, 3000);
       try {
         watchId = navigator.geolocation.watchPosition(
           (p) => {
+            fixCount++;
             if (!pos || (p.coords.accuracy || Infinity) < (pos.coords.accuracy || Infinity)) pos = p;
-            if (p.coords.accuracy && p.coords.accuracy <= 50) finish();
+            if ((p.coords.accuracy && p.coords.accuracy <= 50) || fixCount >= 3) finish();
           },
           () => { /* Errors during a watch are not final — a later fix
                      may still arrive before the window closes; a
                      denial simply means no fix ever does, and the
                      flow ends silently either way. */ },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+          { enableHighAccuracy: true, timeout: 3000, maximumAge: 0 });
       } catch (e) { finish(); }
     });
     if (!pos) return;
@@ -1663,7 +1673,10 @@ async function suggestStoreFromLocation() {
     } catch (e) { return; }
     const found = [];
     for (const pt of geoPack.points) {
-      found.push({ id: pt[0], dist: distMeters(latitude, longitude, pt[1], pt[2]) });
+      /* The address (pt[3], when the point carries one) rides along
+         with the point it belongs to, so the nearest-per-chain pick
+         below keeps the NEAREST location's address. Display only. */
+      found.push({ id: pt[0], dist: distMeters(latitude, longitude, pt[1], pt[2]), addr: pt[3] || null });
     }
     const byChain = new Map();
     for (const f of found) if (!byChain.has(f.id) || f.dist < byChain.get(f.id).dist) byChain.set(f.id, f);
@@ -1682,8 +1695,14 @@ async function suggestStoreFromLocation() {
        these stores appeared. */
     `<p class="small muted">${esc(t("fromLocation"))}</p>` + matches.map((m) => {
       const s = STORES.find((x) => x.id === m.id);
+      /* v0.1.113 (Bill, 2026-12-18): the store's street address as
+         its own line under the store name, when the point carries
+         one — a shopper choosing between two nearby stores can tell
+         which is theirs. No address in the data, no line: the card
+         renders exactly as before. The address is data, not a UI
+         string, so it needs no translation. */
       return `<button type="button" class="btn btn-primary" data-suggest="${esc(m.id)}">
-        <span class="icon" aria-hidden="true">📍</span><span>${esc(s ? s.name : m.id)}<span class="sub">${esc(distLabel(m.dist))} ${esc(t("away"))}</span></span></button>`;
+        <span class="icon" aria-hidden="true">📍</span><span>${esc(s ? s.name : m.id)}${m.addr ? `<span class="sub">${esc(m.addr)}</span>` : ""}<span class="sub">${esc(distLabel(m.dist))} ${esc(t("away"))}</span></span></button>`;
     }).join("");
     box.querySelectorAll("[data-suggest]").forEach((b) =>
       b.addEventListener("click", () => {
@@ -1713,7 +1732,6 @@ function renderState(firstRun) {
     <h1>${esc(firstRun ? t("pickStateFirst") : t("pickState"))}</h1>
     <label class="fld"><span>${esc(t("searchStates"))}</span>
       <input type="search" id="state-search" autocomplete="off" placeholder="${esc(t("searchStates"))}"></label>
-    <p class="small muted">${esc(t("storeGeoDisclosure"))}</p>
     <div id="state-suggest"></div>
     <div class="state-list">${rows}</div>
     <p id="state-none" class="small muted" hidden>${esc(t("noStateMatch"))}</p>

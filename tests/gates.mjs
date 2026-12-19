@@ -324,13 +324,14 @@ gate("automatic-location", () => {
   assert(!JSON.stringify(STR).includes("Looks like you are at") &&
     !JSON.stringify(STR).includes("Parece que está en:"),
     "a string still asserts the shopper is at a store");
-  /* The disclosure describes automatic use in both languages. */
-  assert(STR.en.storeGeoDisclosure.includes("automatically") &&
-    STR.en.storeGeoDisclosure.includes("not sent anywhere"),
-    "EN disclosure does not describe automatic, private location use");
-  assert(STR.es.storeGeoDisclosure.includes("automáticamente") &&
-    STR.es.storeGeoDisclosure.includes("no se envía"),
-    "ES disclosure does not describe automatic, private location use");
+  /* The location disclosure paragraph was removed entirely (v0.1.114,
+     Bill 2026-12-18: it took too much screen space) — the string key is
+     gone from BOTH tables and nothing renders it. The location behavior
+     itself is unchanged and asserted elsewhere in this gate. */
+  assert(!("storeGeoDisclosure" in STR.en) && !("storeGeoDisclosure" in STR.es),
+    "storeGeoDisclosure key still present in a string table");
+  assert(!appJs.includes("storeGeoDisclosure"),
+    "app.js still references the removed storeGeoDisclosure");
   /* The retired machinery is gone from the code. */
   for (const dead of ["showGeoPopover", "hideGeoPopover", "probeGeoPermission",
     "geoButtonOk", "geoDeniedKnown", "refreshGeoButtons",
@@ -345,14 +346,14 @@ gate("automatic-location", () => {
     "state step does not attempt a fresh detection on entry (v0.1.111 entry guard)");
   assert(rsBody.includes('id="state-suggest"'),
     "state step has no suggestion box for the saved-state case");
-  assert(rsBody.includes('t("storeGeoDisclosure")'),
-    "state step does not carry the location disclosure");
+  assert(!rsBody.includes("storeGeoDisclosure"),
+    "state step still carries the removed location disclosure");
   const rtStart = appJs.indexOf("function renderStore(");
   const rtEnd = appJs.indexOf("STORE_NAME_PATTERNS_BUILTIN", rtStart);
   assert(rtStart > -1 && rtEnd > rtStart, "renderStore not found");
   const rtBody = appJs.slice(rtStart, rtEnd);
-  assert(rtBody.includes('id="store-geo-disclosure"'),
-    "store step lost the location disclosure");
+  assert(!rtBody.includes('id="store-geo-disclosure"'),
+    "store step still carries the removed location disclosure");
   assert(rtBody.includes("if (!storeChooserOpen) { storeChooserOpen = true; suggestStoreFromLocation(); }"),
     "store step does not attempt a fresh suggestion on entry (v0.1.111 entry guard)");
   assert(!rtBody.includes("prefs.store === undefined"),
@@ -369,6 +370,39 @@ gate("automatic-location", () => {
     "suggestion header does not pick the one/two-store question form");
   assert(sugBody.includes('data-suggest="'),
     "suggestions are no longer confirm buttons");
+  /* v0.1.112 (Bill, 2026-12-18): the 8 s best-fix window felt slow
+     (6–10 s in testing) — collect two or three fixes within a two
+     to three second window and use the most accurate. Precedence:
+     a fix good to 50 m finishes IMMEDIATELY on arrival, ahead of
+     the 3-fix count and ahead of the window; then 3 fixes; then
+     the 3 s window closing. The 1000 m gate stays. */
+  assert(sugBody.includes("setTimeout(finish, 3000)"),
+    "store suggestion collection window is not the 3 s window (v0.1.112)");
+  assert(sugBody.includes("timeout: 3000"),
+    "store suggestion watch timeout is not 3000 ms (v0.1.112)");
+  assert(!sugBody.includes("8000"),
+    "store suggestion still carries the old 8 s window (v0.1.112)");
+  assert(sugBody.includes("fixCount >= 3"),
+    "store suggestion does not stop once 3 fixes have arrived (v0.1.112)");
+  assert(sugBody.includes("p.coords.accuracy <= 50) || fixCount >= 3"),
+    "the ≤50 m immediate finish no longer takes precedence in the fix callback (v0.1.112)");
+  assert(sugBody.includes("accuracy > 1000"),
+    "store suggestion lost the 1000 m accuracy gate");
+  /* v0.1.113 (Bill, 2026-12-18): a geo point may carry a sparse 4th
+     element — the store's street address from OpenStreetMap's own
+     addr:* tags, captured at pack-build time (never geocoded, never
+     guessed). The match carries it off the point, so the address
+     shown is the NEAREST location's; the card renders it as its
+     own line under the store name when present and exactly as
+     before when absent; the pack validator accepts the 4-element
+     form (string only). Display only — matching, distances and
+     selection never read it. */
+  assert(sugBody.includes("addr: pt[3] || null"),
+    "store suggestion does not carry the point's address (v0.1.113)");
+  assert(sugBody.includes("m.addr ?") && sugBody.includes("esc(m.addr)"),
+    "suggestion card does not render the address line when present (v0.1.113)");
+  assert(appJs.includes('pt.length === 4 && typeof pt[3] === "string"'),
+    "geo pack validator does not accept the optional address element (v0.1.113)");
   assert(!sugBody.includes("showToast(") && !sugBody.includes("textContent = t("),
     "store suggestion still renders an outcome or progress message");
   const detStart = appJs.indexOf("function detectState(");
@@ -795,7 +829,8 @@ gateAsync("chooser-location-refresh", async () => {
   const focusTitle = () => {};
   const route = () => {};
   const currentStore = () => STORES.find((s) => s.id === storeId) || null;
-  const loadGeoPack = async () => ({ points: [["walmart", 39.801, -89.351], ["kroger", 39.81, -89.36]] });
+  let geoPoints = [["walmart", 39.801, -89.351], ["kroger", 39.81, -89.36]];
+  const loadGeoPack = async () => ({ points: geoPoints });
   const names = ["t", "esc", "storeAppliesTo", "distMeters", "distLabel", "renderState", "pickState", "detectState", "renderStore", "suggestStoreFromLocation"];
   const F = eval(boxesSrc + "\n" + names.map(extractFn).join("\n") +
     "\n;({ renderState, renderStore, pickState, detectState });");
@@ -856,7 +891,27 @@ gateAsync("chooser-location-refresh", async () => {
   await sleep(50);
   assert(document.getElementById("store-suggest").innerHTML === "", "denial rendered a store suggestion");
   assert(storeId === "kroger", "denial changed the saved store");
-  return "state saved + different-state fix → suggestion only, tap switches with detected=true; same-state fix → no suggestion; no state saved → auto-pick; store saved → suggestion box renders, saved store unchanged; denial → nothing on either step";
+
+  /* (6) v0.1.113: a point carrying a street address (sparse 4th
+     element) shows it as its own line on that store's card; a point
+     without one renders exactly as before — no address line. */
+  resetFlags(); geoMode = "IL"; stateCode = "IL"; storeId = ""; prefs = { state: "IL" };
+  geoPoints = [["walmart", 39.801, -89.351, "123 Main St"], ["kroger", 39.81, -89.36]];
+  document = makeDocument(); view = document.getElementById("view");
+  F.renderStore();
+  await sleep(50);
+  const abox = document.getElementById("store-suggest");
+  assert(abox.innerHTML.includes("123 Main St"),
+    `addressed point did not render its address: ${abox.innerHTML.slice(0, 300)}`);
+  const chunks = abox.innerHTML.split('data-suggest="');
+  const wmChunk = chunks.find((c) => c.startsWith('walmart"')) || "";
+  const kgChunk = chunks.find((c) => c.startsWith('kroger"')) || "";
+  assert(wmChunk.includes('<span class="sub">123 Main St</span>'),
+    "address is not its own line under the store name");
+  assert(!kgChunk.includes("Main St") && (kgChunk.match(/class="sub"/g) || []).length === 1,
+    "address-less point grew an address line");
+  geoPoints = [["walmart", 39.801, -89.351], ["kroger", 39.81, -89.36]];
+  return "state saved + different-state fix → suggestion only, tap switches with detected=true; same-state fix → no suggestion; no state saved → auto-pick; store saved → suggestion box renders, saved store unchanged; denial → nothing on either step; addressed point → address line on its card, address-less point → unchanged";
 });
 
 /* 15. List pointer model (v0.1.84) — Bill, 2026-12-16: "The list
